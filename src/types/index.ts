@@ -94,6 +94,14 @@ export interface AppSettings {
   /** Jours du programme retirés ou déplacés ailleurs : ne pas les reposer d'office. */
   trainingSkips?: string[];
   /**
+   * MEAL PREP réalisé, par date : les repas de ce jour sont déjà cuisinés. Leurs quantités
+   * sont figées (snapshot du jour, report de repas estimé compris) : ni le coach ni un report
+   * ne les modifient plus, une séance n'y déplace que la collation, et la liste de courses
+   * ne les compte plus. `previous` = snapshot de ce jour avant la coche (restauré si on
+   * décoche), `wasAuto` = la séance de ce jour était posée d'office par le programme.
+   */
+  prepDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; wasAuto?: boolean }>;
+  /**
    * Surplus NON COMPENSABLE (kcal) d'un jour avec repas estimé, par date : reporté sur les
    * jours suivants (cf. lib/estimateRebalance). Tenu à jour par l'onglet Repas, purgé au-delà
    * de la fenêtre de report.

@@ -3,8 +3,7 @@ import {
   Rocket, Compass, Smartphone, ListChecks, Repeat, UtensilsCrossed, Dumbbell, LineChart, ShoppingCart,
   Apple, Ban, Clock, Utensils, ClipboardCheck, CookingPot, Thermometer, Flame, Activity, Target, Beef,
   Droplet, Sparkles, BadgeCheck, Scale, CalendarCheck, ShieldCheck, SlidersHorizontal, Coffee, HeartPulse,
-  CalendarHeart, TrendingUp, BookMarked, type LucideIcon
-} from 'lucide-react';
+  CalendarHeart, TrendingUp, BookMarked, Package, type LucideIcon } from 'lucide-react';
 import type { AppSettings, Food, GoalMode, Meal, Profile, WeightEntry } from '@/types';
 import { ACTIVITY_FACTORS, ACTIVITY_LABEL } from '@/types';
 import {
@@ -386,6 +385,27 @@ Tendance (kg/sem) = pente de la droite ajustée
             <><B>Ajoute tout le reste</B> (capsules de café, déodorant, lessive…) avec « Ajouter un article » : l'article se range tout seul dans son rayon, reste dans la liste tant qu'il n'est pas pris, puis disparaît la semaine de courses suivante. « Déjà acheté » garde ton historique pour les remettre en un tap (ou les en retirer) ; le crayon permet de renommer un article, changer son rayon ou le retirer.</>,
             <><B>Séances prévues</B> ajoute galettes, miel et bananes pour les séances de la semaine pas encore déclarées.</>
           ]} />
+        </>
+      )
+    },
+    {
+      id: 'meal-prep', group: 'daily', icon: Package,
+      title: 'Meal prep',
+      summary: 'Coche les jours dont les repas sont cuisinés : leurs quantités ne bougent plus.',
+      keywords: 'meal prep batch cooking boites preparer cuisine avance bloquer quantites fait coche',
+      body: (
+        <>
+          <Where>Repas → un jour → « Meal prep fait ? » · ou Vue semaine → « Meal prep fait »</Where>
+          <p>
+            Quand tu as cuisiné les repas d'un ou plusieurs jours, coche-les. Un point vert les
+            marque dans la bande de jours, à côté du point bleu des séances.
+          </p>
+          <Bullets items={[
+            <>Les quantités sont <B>bloquées</B> telles qu'affichées : ni le coach ni un report de repas estimé ne les changent plus.</>,
+            <>Déplacer une séance d'un jour préparé ne change <B>que la collation</B> : tes boîtes restent telles quelles.</>,
+            <>La <B>liste de courses</B> ne compte plus ces jours : c'est déjà acheté.</>
+          ]} />
+          <Note>Décoche pour que le jour suive de nouveau ta cible.</Note>
         </>
       )
     },

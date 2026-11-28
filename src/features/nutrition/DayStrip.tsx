@@ -9,8 +9,10 @@ interface Props {
   onSelect: (date: string) => void;
   /** Nombre de semaines affichées à partir du lundi en cours (par défaut 2). */
   weeks?: number;
-  /** Jours marqués d'un point (séances prévues). */
+  /** Jours marqués d'un point bleu (séances prévues). */
   markedDates?: Set<string>;
+  /** Jours marqués d'un point vert (meal prep fait). */
+  preppedDates?: Set<string>;
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  *  - Tap → change de jour.
  *  - Auto-scroll pour garder le jour sélectionné visible et centré.
  */
-export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates }: Props) {
+export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates, preppedDates }: Props) {
   const today = todayKey();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -74,11 +76,15 @@ export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates }: Pro
               {format(date, 'EEE', { locale: fr }).slice(0, 3)}
             </span>
             <span className="text-base font-bold leading-none">{format(date, 'd')}</span>
-            {markedDates?.has(d) && (
-              <span
-                aria-label="séance"
-                className={`absolute bottom-1.5 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-brand'}`}
-              />
+            {(markedDates?.has(d) || preppedDates?.has(d)) && (
+              <span className="absolute bottom-1.5 flex gap-0.5">
+                {markedDates?.has(d) && (
+                  <span aria-label="séance" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-brand'}`} />
+                )}
+                {preppedDates?.has(d) && (
+                  <span aria-label="meal prep fait" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white/70' : 'bg-success'}`} />
+                )}
+              </span>
             )}
           </button>
         );

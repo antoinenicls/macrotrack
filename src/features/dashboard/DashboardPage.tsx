@@ -48,7 +48,7 @@ export function DashboardPage() {
   if (!profile || !settings) return null;
 
   // Cible du jour allégée d'un éventuel report de repas estimé (cf. lib/estimateRebalance).
-  const carryIn = carryOverFor(todayKey(), settings.estimateSurplus, planKcal(getTemplateForDate(todayKey(), settings), byId), carrySettingsOf(settings));
+  const carryIn = carryOverFor(todayKey(), settings.estimateSurplus, planKcal(getTemplateForDate(todayKey(), settings), byId), carrySettingsOf(settings), !!settings.prepDays?.[todayKey()]);
   const targets = reduceTargets(effectiveTargets(profile), carryIn);
   const remaining = Math.max(0, targets.kcal - totals.kcal);
 

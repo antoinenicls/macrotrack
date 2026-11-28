@@ -41,6 +41,8 @@ export function TrainingDayCard({ date }: { date: string }) {
   const active = isTrainingDeclared(settings, day, today);
   const targets = active ? moveTargets(trainingDaysOf(settings, today), day, today) : [];
   const programCount = settings.trainingProgram?.length ?? 0;
+  // Meal prep fait ce jour : les boîtes ne bougent jamais (le choix ne se pose pas).
+  const prepped = !!settings.prepDays?.[day];
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -109,7 +111,12 @@ export function TrainingDayCard({ date }: { date: string }) {
           <section className="space-y-3">
             <h3 className="section-label">Déplacer à</h3>
             {/* Avant les jours : toucher un jour déplace aussitôt, le choix doit être fait d'abord. */}
-            {targets.length > 0 && (
+            {targets.length > 0 && prepped && (
+              <p className="rounded-xl bg-alt px-3.5 py-3 text-[13px] text-text-muted leading-snug">
+                Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.
+              </p>
+            )}
+            {targets.length > 0 && !prepped && (
               <ToggleRow
                 label="Repas déjà cuisinés"
                 description={keepBoxes

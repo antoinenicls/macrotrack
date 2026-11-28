@@ -25,6 +25,7 @@ import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from './TrainingDayCard';
+import { PrepDayCard } from './PrepDayCard';
 import { isTrainingDeclared, trainingDaysOf } from '@/lib/trainingDay';
 
 type EditTarget = { mealId: string; index: number; item: MealItem; food: Food } | null;
@@ -165,6 +166,8 @@ export function LoggingPage() {
   const canEdit = isToday || editMode;
   // Total prévu du jour (plan type) — affiché pour les jours futurs
   const dayPlan = settings ? getTemplateForDate(date, settings) : [];
+  // Jours au meal prep fait, marqués d'un point vert dans la bande de jours.
+  const preppedDates = new Set(Object.keys(settings?.prepDays ?? {}));
   // Séances prévues, marquées d'un point dans la bande de jours.
   const sessionDates = new Set(
     settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => isTrainingDeclared(settings, d, todayKey())) : []
@@ -172,7 +175,7 @@ export function LoggingPage() {
   // Surplus d'un repas estimé des jours précédents, reporté sur celui-ci (féculents et gras).
   const dayKcal = planKcal(dayPlan, byId);
   const carry = carrySettingsOf(settings);
-  const carryIn = carryOverFor(date, settings?.estimateSurplus, dayKcal, carry);
+  const carryIn = carryOverFor(date, settings?.estimateSurplus, dayKcal, carry, !!settings?.prepDays?.[date]);
   const targets = baseTargets ? reduceTargets(baseTargets, carryIn) : null;
   // Repas estimé (non pesé) : les repas restants se recalent pour garder la journée sur sa cible.
   const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId), meals, byId);
@@ -210,7 +213,7 @@ export function LoggingPage() {
       </button>
 
       {/* Bande de jours pour naviguer */}
-      <DayStrip selectedDate={date} onSelect={setDate} markedDates={sessionDates} />
+      <DayStrip selectedDate={date} onSelect={setDate} markedDates={sessionDates} preppedDates={preppedDates} />
 
       {/* Bannière de contexte selon le jour */}
       {!isToday && (
@@ -244,6 +247,7 @@ export function LoggingPage() {
       {/* Séance : déclarable aussi sur un jour à venir, pour préparer ses boîtes (meal prep)
           avec la collation pré-training et le reste du menu déjà recalés. */}
       {(isToday || isFuture) && <TrainingDayCard date={date} />}
+      {(isToday || isFuture) && <PrepDayCard date={date} />}
 
       {/* Édition verrouillée hors "aujourd'hui" : on consulte, on ne coche pas par défaut */}
       {!isToday && (

@@ -163,9 +163,11 @@ export function carryOverFor(
   date: string,
   surplus: Record<string, number> | undefined,
   dayKcal: number,
-  cfg: CarrySettings = DEFAULT_CARRY
+  cfg: CarrySettings = DEFAULT_CARRY,
+  /** Jour au meal prep fait : ses boîtes sont prêtes, aucun report ne s'y applique. */
+  prepped = false
 ): number {
-  if (!surplus || dayKcal <= 0 || !cfg.enabled || cfg.days <= 0) return 0;
+  if (prepped || !surplus || dayKcal <= 0 || !cfg.enabled || cfg.days <= 0) return 0;
   let kcal = 0;
   for (let i = 1; i <= cfg.days; i++) {
     const s = surplus[dayKey(addDays(parseDayKey(date), -i))] ?? 0;

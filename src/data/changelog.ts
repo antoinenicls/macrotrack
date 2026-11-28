@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-meal-prep',
+    title: 'Coche ton meal prep',
+    body: "Dans Repas ou la vue semaine, coche les jours cuisinés : leurs quantités sont bloquées, une séance déplacée ne change que la collation, et la liste de courses les retire."
+  },
+  {
     id: '2026-11-28-programme',
     title: 'Ton programme, posé d\'office',
     body: "Règle tes jours de séance dans Plan › Objectif : ils sont prévus chaque semaine pour ton meal prep. Un empêchement ? Déplace ou retire la séance dans Repas."

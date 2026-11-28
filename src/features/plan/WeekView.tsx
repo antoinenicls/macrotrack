@@ -76,6 +76,7 @@ export function WeekView({ open, onClose }: Props) {
   const settings = useProfileStore((s) => s.settings);
   const profile = useProfileStore((s) => s.profile);
   const saveSettings = useProfileStore((s) => s.saveSettings);
+  const setPrepDone = useProfileStore((s) => s.setPrepDone);
   const byId = useFoodsStore((s) => s.byId);
   const [week, setWeek] = useState<WeekKind>('this');
   const [days, setDays] = useState<DayPlan[]>([]);
@@ -376,7 +377,7 @@ export function WeekView({ open, onClose }: Props) {
         // Plan type — choisit le template du jour (rotation hebdo si configurée), allégé
         // d'un éventuel report de repas estimé des jours précédents.
         const tpl = getTemplateForDate(d, settings);
-        const tplForDay = applyCarryOver(tpl, carryOverFor(d, settings.estimateSurplus, planKcal(tpl, byId), carrySettingsOf(settings)), byId);
+        const tplForDay = applyCarryOver(tpl, carryOverFor(d, settings.estimateSurplus, planKcal(tpl, byId), carrySettingsOf(settings), !!settings.prepDays?.[d]), byId);
         const plannedMeals = tplForDay.map((t) => ({ slot: t.slot, items: t.items }));
         const isPastOrToday = d <= today;
         if (isPastOrToday) {
@@ -398,11 +399,14 @@ export function WeekView({ open, onClose }: Props) {
   const sessionsPerWeek = settings?.trainingSessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK;
   // Jours comptés dans la liste : toute la semaine, ou seulement ceux qui restent (aujourd'hui
   // compté en entier sur le plan type, même déjà entamé).
+  // Jours au meal prep fait : déjà achetés et cuisinés, ils sortent de la liste.
+  const prepDays = settings?.prepDays;
+  const isPrepped = (d: string) => !!prepDays?.[d];
   const rangeDays = useMemo(
     () => days
-      .filter((d) => !skips.has(d.date))
+      .filter((d) => !skips.has(d.date) && !prepDays?.[d.date])
       .map((d) => (restock && d.date === today ? { ...d, meals: d.plannedMeals } : d)),
-    [days, skips, restock, today]
+    [days, skips, restock, today, prepDays]
   );
   // Programme réglé : chaque séance est déjà posée dans son jour (bloc compris), rien à ajouter.
   const hasProgram = (settings?.trainingProgram?.length ?? 0) > 0;
@@ -410,9 +414,9 @@ export function WeekView({ open, onClose }: Props) {
   const sessionsLeft = useMemo(() => {
     if (hasProgram) return 0;
     const inRange = rangeDays.filter((d) => isTrainingDay(d.meals)).length;
-    const outside = days.filter((d) => skips.has(d.date) && isTrainingDay(d.meals)).length;
+    const outside = days.filter((d) => (skips.has(d.date) || prepDays?.[d.date]) && isTrainingDay(d.meals)).length;
     return sessionsLeftInRange(sessionsPerWeek, outside, inRange, rangeDays.length);
-  }, [days, rangeDays, skips, sessionsPerWeek, hasProgram]);
+  }, [days, rangeDays, skips, sessionsPerWeek, hasProgram, prepDays]);
   const setSessionsPerWeek = (n: number) => {
     if (!settings) return;
     haptic('selection');
@@ -791,21 +795,23 @@ export function WeekView({ open, onClose }: Props) {
         {/* Jours comptés : 7 cases sur une seule ligne, touche un jour pour le retirer */}
         <section className="space-y-1.5" aria-label="Jours comptés">
           <div className="px-1 text-xs font-semibold text-text-muted">
-            Jours comptés <span className="font-medium tabular-nums">· {dates.length - skips.size}/{dates.length}</span>
+            Jours comptés <span className="font-medium tabular-nums">· {dates.filter((d) => !skips.has(d) && !isPrepped(d)).length}/{dates.length}</span>
           </div>
           {/* Pas d'espace mort entre les cases : chaque bouton couvre toute sa colonne (l'écart
               visuel est un padding interne), et la case s'enfonce au toucher. */}
           <div className="grid grid-cols-7 -mx-0.5">
             {dates.map((d) => {
-              const on = !skips.has(d);
+              const prepped = isPrepped(d);
+              const on = !skips.has(d) && !prepped;
               const date = new Date(`${d}T12:00:00`);
               return (
                 <button
                   key={d}
                   type="button"
-                  onClick={() => tapDay(d)}
+                  // Jour préparé : déjà acheté, il ne se recompte pas ici (décocher son meal prep).
+                  onClick={() => { if (prepped) { haptic('warning'); return; } tapDay(d); }}
                   aria-pressed={on}
-                  aria-label={`${formatHumanDate(d)}${on ? '' : ' (retiré)'}`}
+                  aria-label={`${formatHumanDate(d)}${prepped ? ' (meal prep fait)' : on ? '' : ' (retiré)'}`}
                   className="group h-12 p-0.5 touch-manipulation select-none"
                 >
                   <span
@@ -814,8 +820,50 @@ export function WeekView({ open, onClose }: Props) {
                     }`}
                   >
                     <span className="text-[10px] font-semibold uppercase leading-none">{format(date, 'EEEEE', { locale: fr })}</span>
-                    <span className={`text-sm font-bold tabular-nums leading-none ${on ? '' : 'line-through'}`}>{format(date, 'd')}</span>
+                    {prepped
+                      ? <Check size={14} strokeWidth={3} className="text-success" />
+                      : <span className={`text-sm font-bold tabular-nums leading-none ${on ? '' : 'line-through'}`}>{format(date, 'd')}</span>}
                     {d === today && <span className="absolute bottom-1 w-1 h-1 rounded-full bg-current" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Meal prep : touche les jours dont les repas sont cuisinés (quantités bloquées) */}
+        <section className="space-y-1.5" aria-label="Meal prep fait">
+          <div className="px-1 text-xs font-semibold text-text-muted">
+            Meal prep fait{' '}
+            <span className="font-medium tabular-nums">
+              · {dates.filter(isPrepped).length} préparé{dates.filter(isPrepped).length > 1 ? 's' : ''}
+              {' '}· {dates.filter((d) => d >= today && !isPrepped(d)).length} à faire
+            </span>
+          </div>
+          <div className="grid grid-cols-7 -mx-0.5">
+            {dates.map((d) => {
+              const done = isPrepped(d);
+              const past = d < today;
+              const date = new Date(`${d}T12:00:00`);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={past}
+                  onClick={() => { haptic(done ? 'light' : 'success'); void setPrepDone([d], !done); }}
+                  aria-pressed={done}
+                  aria-label={`${formatHumanDate(d)}${done ? ' (préparé)' : ''}`}
+                  className="group h-12 p-0.5 touch-manipulation select-none disabled:opacity-40"
+                >
+                  <span
+                    className={`h-full rounded-xl flex flex-col items-center justify-center gap-0.5 transition-[transform,background-color,color] duration-100 group-active:scale-90 ${
+                      done ? 'bg-success text-white' : 'bg-surface-hi text-text-muted'
+                    }`}
+                  >
+                    <span className="text-[10px] font-semibold uppercase leading-none">{format(date, 'EEEEE', { locale: fr })}</span>
+                    {done
+                      ? <Check size={14} strokeWidth={3} />
+                      : <span className="text-sm font-bold tabular-nums leading-none">{format(date, 'd')}</span>}
                   </span>
                 </button>
               );

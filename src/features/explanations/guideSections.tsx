@@ -931,7 +931,7 @@ Rythme max (prise) : ≤ ~0,75 %/sem (≈ ${(0.0075 * profile.weightKg).toFixed(
       id: 'refeed', group: 'phases', icon: CalendarHeart,
       title: 'Jour de recharge (refeed)',
       summary: 'Un jour à maintenance par les glucides, appliqué en un tap depuis l\'Accueil.',
-      keywords: 'refeed recharge glycogene glucides leptine jour de recharge appliquer',
+      keywords: 'refeed recharge glycogene glucides leptine jour de recharge appliquer ecart cheat meal resto',
       body: (
         <>
           <p>
@@ -952,6 +952,14 @@ Glucides  = ${c.refeed.macros.carbs} g${c.refeed.carbsPerKg ? ` (${c.refeed.carb
                   Quand il est conseillé, la carte « Jour de recharge » de l'Accueil l'applique en un tap :
                   le menu du jour est recalculé, et tout revient à la normale demain. Cumulable avec une
                   séance. Un pic de poids le lendemain, c'est de l'eau, pas du gras.
+                </p>
+              </Callout>
+              <Callout title="Et un écart ?">
+                <p>
+                  Une journée loggée à ta maintenance (resto, cheat meal) compte comme recharge : la
+                  carte ne t'en propose pas d'autre avant la prochaine échéance. Pour qu'elle en vaille
+                  vraiment une, garde les protéines, vise plutôt les glucides (pâtes, sushi, pizza)
+                  que le gras, et allège les autres repas pour ne pas dépasser la maintenance.
                 </p>
               </Callout>
             </>

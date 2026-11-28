@@ -754,6 +754,54 @@ export function refeedGuidance(
   return { applicable, level, frequencyLabel, recommended, macros, carbsPerKg, note };
 }
 
+/**
+ * Délai (jours) pendant lequel une recharge récente « couvre » la suivante : aligné sur la
+ * fréquence conseillée (%MG bas → 1 à 2/sem ≈ tous les 3-4 j ; modéré → 1/sem au plus).
+ */
+export const REFEED_COVER_DAYS: Record<RateLevel, number> = { low: 3, moderate: 7, high: 7 };
+
+export interface LastRecharge {
+  date: string;
+  daysAgo: number;
+  /** 'applied' = appliquée en un tap ; 'logged' = journée loggée à ~maintenance (écart, resto…). */
+  source: 'applied' | 'logged';
+}
+
+/**
+ * Dernière journée qui a fait office de recharge sur `lookbackDays` jours (aujourd'hui inclus) :
+ * soit appliquée en un tap (`lastRefeedDate`), soit une journée dont l'apport LOGGÉ a comblé
+ * l'essentiel du déficit (≥ maintenance − déficit/4). Un écart (cheat meal, resto) qui ramène
+ * la journée à la maintenance joue le même rôle calorique qu'un refeed : le compter évite de
+ * proposer une recharge le lendemain, ce qui empilerait deux jours sans déficit. Un écart
+ * qui laisse la journée en déficit ne compte pas. Pur, sans I/O.
+ */
+export function lastRecharge(
+  meals: Meal[],
+  foodById: (id: string) => Food | undefined,
+  maintenanceKcal: number,
+  deficitKcal: number,
+  lastRefeedDate: string | undefined,
+  lookbackDays = 14
+): LastRecharge | null {
+  const days = lastNDays(lookbackDays); // du plus ancien à aujourd'hui
+  const inWindow = new Set(days);
+  const kcalByDate = new Map<string, number>();
+  for (const m of meals) {
+    if (!inWindow.has(m.date)) continue;
+    let k = 0;
+    for (const it of m.items) k += macrosForItem(foodById(it.foodId), it).kcal;
+    kcalByDate.set(m.date, (kcalByDate.get(m.date) ?? 0) + k);
+  }
+  const threshold = maintenanceKcal - Math.max(0, deficitKcal) / 4;
+  for (let i = days.length - 1; i >= 0; i--) {
+    const date = days[i];
+    const daysAgo = days.length - 1 - i;
+    if (date === lastRefeedDate) return { date, daysAgo, source: 'applied' };
+    if ((kcalByDate.get(date) ?? 0) >= threshold) return { date, daysAgo, source: 'logged' };
+  }
+  return null;
+}
+
 /* =========================================================================
  *  Bilan hebdomadaire : un point « comme un coach » 1×/semaine. Pur, sans I/O.
  *  Récapitule tendance, maintenance mesurée, assiduité de logging et objectif —

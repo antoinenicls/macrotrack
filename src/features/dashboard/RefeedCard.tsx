@@ -8,9 +8,13 @@ import { useFoodsStore } from '@/store/foodsStore';
 import { useProfileStore } from '@/store/profileStore';
 import { useLogStore } from '@/store/logStore';
 import { useUIStore } from '@/store/uiStore';
-import { estimateMaintenance, refeedGuidance, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { estimateMaintenance, refeedGuidance, lastRecharge, REFEED_COVER_DAYS, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { tdee, proteinTargetG } from '@/lib/nutrition';
-import { todayKey } from '@/lib/dates';
+import { todayKey, parseDayKey } from '@/lib/dates';
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 import { haptic } from '@/lib/haptic';
 
 /**
@@ -56,6 +60,32 @@ export function RefeedCard() {
   if (!g.recommended || !g.macros) return null;
 
   const applied = settings.lastRefeedDate === todayKey();
+
+  // Une recharge récente (appliquée, ou journée loggée à ~maintenance : écart, resto) couvre
+  // la suivante : on ne propose pas d'en refaire une, on affiche juste quand elle a eu lieu.
+  const last = lastRecharge(allMeals, byId, maintenanceKcal, deficit, settings.lastRefeedDate);
+  const cover = REFEED_COVER_DAYS[g.level];
+  if (!applied && last && last.daysAgo < cover) {
+    const when = last.daysAgo === 0 ? "Aujourd'hui"
+      : last.daysAgo === 1 ? 'Hier'
+      : capitalize(format(parseDayKey(last.date), 'EEEE', { locale: fr }));
+    const left = cover - last.daysAgo;
+    const detail = last.daysAgo === 0 ? 'maintenance atteinte' : `prochaine dans ~${left} j`;
+    return (
+      <Card className="!p-4">
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: '#0060DF' }}>
+            <Check size={20} strokeWidth={2.5} />
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-semibold leading-tight">Recharge faite</div>
+            <div className="text-xs text-text-muted mt-0.5 leading-snug">{when} · {detail}</div>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
   // Fréquence en version courte pour tenir sous le titre (la longue reste dans « Pourquoi ? »).
   const frequency = g.level === 'low' ? '1 à 2× / semaine' : '1× / 1 à 2 semaines';
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateMaintenance, computeAdaptiveTarget, buildWeeklyReview, dietBreakStatus, miniCutStatus, refeedGuidance, recoveryStatus, referenceTdeeForDrop, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
+import { estimateMaintenance, computeAdaptiveTarget, buildWeeklyReview, dietBreakStatus, miniCutStatus, refeedGuidance, lastRecharge, recoveryStatus, referenceTdeeForDrop, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { tdee, bmr, minSafeKcal, muscleSafeFloorKcal, recommendedGainRange } from '@/lib/nutrition';
 import { ACTIVITY_FACTORS } from '@/types';
 import { dayKey, subDays } from '@/lib/dates';
@@ -542,6 +542,36 @@ describe('refeedGuidance — jour de recharge', () => {
     expect(r.level).toBe('low');
     expect(r.recommended).toBe(true);
     expect(r.frequencyLabel).toMatch(/1 à 2/i);
+  });
+});
+
+describe('lastRecharge — un écart à ~maintenance compte comme recharge', () => {
+  // Maintenance 2700, déficit 500 → seuil = 2700 − 125 = 2575 kcal.
+  it('journée de sèche normale → aucune recharge', () => {
+    const meals = mealSeries({ days: 10, kcal: 2200 });
+    expect(lastRecharge(meals, foodById, 2700, 500, undefined)).toBeNull();
+  });
+
+  it('cheat meal qui ramène la journée à la maintenance → recharge détectée', () => {
+    const meals = [...mealSeries({ days: 10, kcal: 1500 }), mealEstimate(2, 1300, 'diner')];
+    const r = lastRecharge(meals, foodById, 2700, 500, undefined);
+    expect(r).toEqual({ date: dayKey(subDays(new Date(), 2)), daysAgo: 2, source: 'logged' });
+  });
+
+  it('écart qui laisse la journée en déficit → ne compte pas', () => {
+    const meals = [...mealSeries({ days: 10, kcal: 1500 }), mealEstimate(1, 900, 'diner')];
+    expect(lastRecharge(meals, foodById, 2700, 500, undefined)).toBeNull();
+  });
+
+  it('recharge appliquée en un tap → prise en compte même sans log', () => {
+    const date = dayKey(subDays(new Date(), 4));
+    const r = lastRecharge([], foodById, 2700, 500, date);
+    expect(r).toEqual({ date, daysAgo: 4, source: 'applied' });
+  });
+
+  it('renvoie la PLUS récente', () => {
+    const meals = [mealKcal(5, 3000), mealKcal(1, 2800)];
+    expect(lastRecharge(meals, foodById, 2700, 500, undefined)?.daysAgo).toBe(1);
   });
 });
 

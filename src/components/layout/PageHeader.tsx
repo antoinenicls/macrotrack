@@ -4,6 +4,12 @@ interface Props {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  /**
+   * Titre lu par VoiceOver mais pas affiché : sur un onglet, la barre du bas dit déjà où
+   * l'on est, le gros titre ne ferait que prendre de la place. Il ne reste à l'écran que
+   * la précision (`subtitle`, en petit) et l'action de page (`right`), s'il y en a.
+   */
+  hideTitle?: boolean;
 }
 
 /**
@@ -11,7 +17,19 @@ interface Props {
  * resserré, et la précision (date, contexte) en dessous, en gris. L'éventuelle action de
  * la page (`right`) est ancrée en haut à droite.
  */
-export function PageHeader({ title, subtitle, right }: Props) {
+export function PageHeader({ title, subtitle, right, hideTitle }: Props) {
+  if (hideTitle) {
+    if (!subtitle && !right) return <h1 className="sr-only">{title}</h1>;
+    return (
+      <header className="flex min-h-9 items-center justify-between gap-3 pt-2">
+        <h1 className="sr-only">{title}</h1>
+        {subtitle
+          ? <p className="text-[13px] font-medium text-text-muted first-letter:uppercase">{subtitle}</p>
+          : <span />}
+        {right && <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">{right}</div>}
+      </header>
+    );
+  }
   return (
     <header className="flex items-start justify-between gap-3 pb-2 pt-3">
       {/* min-w-0 : sans lui, un titre long pousse le groupe de droite hors de l'écran. */}

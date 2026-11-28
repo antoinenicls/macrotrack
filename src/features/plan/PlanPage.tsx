@@ -47,7 +47,7 @@ export function PlanPage() {
 
   return (
     <div className="space-y-4 px-4 pb-6">
-      <PageHeader title="Plan" />
+      <PageHeader title="Plan" hideTitle />
 
       <div className="space-y-2">
         <SegmentedControl options={SECTIONS} value={section} onChange={choose} />

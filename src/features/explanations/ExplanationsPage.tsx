@@ -83,7 +83,7 @@ export function ExplanationsPage() {
   if (!profile || !settings || !ctx) {
     return (
       <div className="px-4 pb-6">
-        <PageHeader title="Explications" />
+        <PageHeader title="Explications" hideTitle />
       </div>
     );
   }
@@ -108,7 +108,7 @@ export function ExplanationsPage() {
 
   return (
     <div className="space-y-4 px-4 pb-6">
-      <PageHeader title="Explications" />
+      <PageHeader title="Explications" hideTitle />
 
       {/* Recherche */}
       <div role="search" className="space-y-3">

@@ -55,7 +55,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-3 px-4 pb-6">
-      <PageHeader subtitle={formatHumanDate(date)} title="Aujourd'hui" />
+      <PageHeader title="Accueil" subtitle={formatHumanDate(date)} hideTitle />
 
       {/* Calories (le chiffre clé, en tête) puis les 3 macros */}
       <Card className="!p-4 space-y-3">

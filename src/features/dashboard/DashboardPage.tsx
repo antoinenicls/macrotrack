@@ -55,7 +55,10 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-3 px-4 pb-6">
-      <PageHeader title="Accueil" subtitle={formatHumanDate(date)} />
+      <PageHeader
+        title="Accueil"
+        right={<span className="inline-block text-[15px] font-medium text-text-muted first-letter:uppercase">{formatHumanDate(date)}</span>}
+      />
 
       {/* Calories (le chiffre clé, en tête) puis les 3 macros */}
       <Card className="!p-4 space-y-3">

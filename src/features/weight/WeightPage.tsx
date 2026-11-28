@@ -4,7 +4,7 @@ import { Card, Button, SegmentedControl, EmptyState } from '@/components/ui';
 import { Plus } from 'lucide-react';
 import { useWeightStore } from '@/store/weightStore';
 import { buildTrend, buildValueTrend, trendStats } from '@/lib/trend';
-import { fmtKg, fmtDelta, fmtPct } from '@/lib/format';
+import { round } from '@/lib/format';
 import { todayKey, parseDayKey, differenceInCalendarDays } from '@/lib/dates';
 import { TrendChart, TREND_CHART_COLORS } from './TrendChart';
 import { WeightHistory } from './WeightHistory';
@@ -82,11 +82,15 @@ export function WeightPage() {
         }
       />
 
-      <Card>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <Stat label="Actuel"    value={stats.latestKg != null ? fmtKg(stats.latestKg) : '–'} />
-          <Stat label="Tendance"  value={stats.weeklyKgPerWeek != null ? `${fmtDelta(stats.weeklyKgPerWeek)}/sem` : '–'} />
-          <Stat label="Masse grasse" value={latestBf != null ? fmtPct(latestBf) : '–'} />
+      <Card className="!p-0">
+        <div className="grid grid-cols-3 divide-x divide-border py-3.5">
+          <Stat label="Actuel" value={stats.latestKg != null ? String(round(stats.latestKg, 2)) : null} unit="kg" />
+          <Stat
+            label="Tendance"
+            value={stats.weeklyKgPerWeek != null ? `${stats.weeklyKgPerWeek > 0 ? '+' : stats.weeklyKgPerWeek < 0 ? '−' : ''}${round(Math.abs(stats.weeklyKgPerWeek), 2)}` : null}
+            unit="kg/sem"
+          />
+          <Stat label="Masse grasse" value={latestBf != null ? String(round(latestBf, 1)) : null} unit="%" />
         </div>
       </Card>
 
@@ -95,7 +99,7 @@ export function WeightPage() {
       <Card>
         <h3 className="font-semibold mb-1">Poids · {RANGE_LABEL[range]}</h3>
         <ChartLegend rawLabel="Pesée brute" avgLabel={`Moyenne mobile ${smoothWindow}j`} />
-        <TrendChart data={weightData} unit="kg" decimals={2} domainPad={0.5} rawLabel="Pesée" avgLabel={`Moy. ${smoothWindow}j`} syncId={CHART_SYNC_ID} />
+        <TrendChart data={weightData} unit="kg" decimals={2} domainPad={0.2} rawLabel="Pesée" avgLabel={`Moy. ${smoothWindow}j`} syncId={CHART_SYNC_ID} />
       </Card>
 
       <Card>
@@ -103,7 +107,7 @@ export function WeightPage() {
         {hasBf ? (
           <>
             <ChartLegend rawLabel="Mesure brute" avgLabel={`Moyenne mobile ${smoothWindow}j`} />
-            <TrendChart data={bfData} unit="%" decimals={1} domainPad={0.3} rawLabel="Mesure" avgLabel={`Moy. ${smoothWindow}j`} syncId={CHART_SYNC_ID} />
+            <TrendChart data={bfData} unit="%" decimals={1} domainPad={0.1} rawLabel="Mesure" avgLabel={`Moy. ${smoothWindow}j`} syncId={CHART_SYNC_ID} />
           </>
         ) : (
           <div className="mt-2">
@@ -144,11 +148,23 @@ function ChartLegend({ rawLabel, avgLabel }: { rawLabel: string; avgLabel: strin
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/**
+ * Un chiffre clé : libellé en petit, valeur en gros et unité en petit SUR LA MÊME LIGNE
+ * (« −0.36 kg/sem »). Sur un écran très étroit, l'unité passe sous la valeur plutôt que
+ * de déborder.
+ */
+function Stat({ label, value, unit }: { label: string; value: string | null; unit: string }) {
   return (
-    <div>
-      <div className="text-[11px] uppercase text-text-muted">{label}</div>
-      <div className="text-base font-semibold mt-0.5">{value}</div>
+    <div className="flex min-w-0 flex-col items-center px-1 text-center">
+      <div className="text-[11px] font-medium uppercase tracking-wide text-text-muted">{label}</div>
+      {value == null ? (
+        <div className="mt-1 text-lg font-semibold text-text-faint">–</div>
+      ) : (
+        <div className="mt-1 flex flex-wrap items-baseline justify-center gap-x-1">
+          <span className="text-lg font-semibold tabular-nums leading-tight text-text">{value}</span>
+          <span className="text-[11px] font-medium text-text-muted">{unit}</span>
+        </div>
+      )}
     </div>
   );
 }

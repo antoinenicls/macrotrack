@@ -31,7 +31,9 @@ export function PageHeader({ title, subtitle, right, hideTitle }: Props) {
     );
   }
   return (
-    <header className="flex items-start justify-between gap-3 pb-2 pt-3">
+    // Sans sous-titre, le groupe de droite (bouton, date) est centré sur la ligne du titre ;
+    // avec, il reste calé en haut, face au titre.
+    <header className={`flex justify-between gap-3 pb-2 pt-3 ${subtitle ? 'items-start' : 'items-center'}`}>
       {/* min-w-0 : sans lui, un titre long pousse le groupe de droite hors de l'écran. */}
       <div className="min-w-0">
         <h1 className="font-display text-[32px] font-black leading-[1.04] tracking-[-1.5px] text-text">
@@ -40,7 +42,7 @@ export function PageHeader({ title, subtitle, right, hideTitle }: Props) {
         {subtitle && <p className="mt-1 text-[15px] text-text-muted first-letter:uppercase">{subtitle}</p>}
       </div>
       {/* whitespace-nowrap : l'action de page ne coupe jamais son libellé en deux. */}
-      {right && <div className="flex shrink-0 items-center gap-2 whitespace-nowrap pt-1">{right}</div>}
+      {right && <div className={`flex shrink-0 items-center gap-2 whitespace-nowrap ${subtitle ? 'pt-1' : ''}`}>{right}</div>}
     </header>
   );
 }

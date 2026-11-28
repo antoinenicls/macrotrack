@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-seance-avance',
+    title: 'Séances prévues à l\'avance',
+    body: "Dans Repas, choisis un jour à venir et déclare ta séance : la collation pré-training et le reste du menu sont recalés pour ton meal prep."
+  },
+  {
     id: '2026-11-28-ecart-recharge',
     title: 'Un écart compte comme recharge',
     body: "Une journée loggée à ta maintenance (resto, cheat meal) vaut un jour de recharge. Un gros repas extérieur un jour où elle est due fait passer la journée en recharge, annulable."

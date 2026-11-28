@@ -297,14 +297,14 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
     {
       id: 'seance', group: 'daily', icon: Dumbbell,
       title: 'Jour de séance',
-      summary: 'Déclare ta séance le jour même : collation pré-training, reste du menu recalé.',
-      keywords: 'seance entrainement sport muscu musculation training pre-training pre workout galettes riz miel banane collation',
+      summary: 'Déclare ta séance, même à l\'avance pour ton meal prep : collation pré-training, reste du menu recalé.',
+      keywords: 'seance entrainement sport muscu musculation training pre-training pre workout galettes riz miel banane collation meal prep avance demain boites',
       body: (
         <>
-          <Where>Accueil → carte « Séance aujourd'hui ? » → Oui</Where>
+          <Where>Accueil → « Séance aujourd'hui ? », ou Repas → un jour à venir → « Séance demain ? »</Where>
           <p>
-            Tes jours d'entraînement ne sont pas fixes : tu déclares la séance le jour même. Ta
-            collation devient le <B>bloc pré-training</B> : 4 galettes de riz (30 g), 1 banane (110 g)
+            Tes jours d'entraînement ne sont pas fixes : tu déclares la séance le jour même, ou
+            à l'avance pour préparer tes boîtes avec les bonnes quantités. Ta collation devient le <B>bloc pré-training</B> : 4 galettes de riz (30 g), 1 banane (110 g)
             et du miel (14 g), des glucides rapides et digestes.
           </p>
           <Bullets items={[
@@ -313,7 +313,8 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
             <>Si ce plancher ne suffit pas, la journée dépasse un peu sa cible plutôt que de te servir 5 g de riz.</>
           ]} />
           <Note>
-            Annulable, valable pour aujourd'hui seulement, et cumulable avec un jour de recharge. Pour
+            Annulable, et cumulable avec un jour de recharge. Une séance à l'avance garde les
+            quantités du moment, celles de tes boîtes, même si le coach ajuste ta cible d'ici là. Pour
             la liste de courses, règle « Séances prévues » (par défaut {DEFAULT_SESSIONS_PER_WEEK} par
             semaine) : l'app y ajoute le bloc pour les séances restantes.
           </Note>
@@ -1015,7 +1016,7 @@ Protéines : ~2,4 g/kg de masse maigre`}</Formula>
           <Term t="Ingrédient d'appoint" d="Un aliment occasionnel que tu ajoutes ou retires du plan selon que tu en as." />
           <Term t="Repas estimé" d="Un repas non pesé (resto, plat d'un proche) dont l'app estime les macros." />
           <Term t="Report" d="Le surplus d'un repas estimé retiré des jours suivants quand la journée ne peut pas l'absorber." />
-          <Term t="Collation pré-training" d="Galettes de riz, miel et banane avant ta séance, déclarée le jour même." />
+          <Term t="Collation pré-training" d="Galettes de riz, miel et banane avant ta séance, déclarée le jour même ou à l'avance." />
           <Term t="Synthèse musculaire (MPS)" d="La construction de muscle après un repas protéiné ; maximale vers 0,4 g/kg par repas." />
           <Term t="Adaptation métabolique" d="La baisse de dépense quand on sèche longtemps. Les pauses diète la limitent." />
           <Term t="Refeed / Jour de recharge" d="Journée à maintenance via les glucides, pour recharger le glycogène." />

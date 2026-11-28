@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems } from '../trainingDay';
+import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, trainingDaysOf, isTrainingDeclared } from '../trainingDay';
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
 import type { Food, PlanTemplateMeal } from '@/types';
@@ -81,5 +81,27 @@ describe('liste de courses : séances à prévoir', () => {
     expect(pendingTrainingItems(3, 3)).toEqual([]);
     expect(pendingTrainingItems(2, 4)).toEqual([]);
     expect(pendingTrainingItems(0, 0)).toEqual([]);
+  });
+});
+
+describe('trainingDaysOf / isTrainingDeclared — séances à l’avance (meal prep)', () => {
+  const today = '2026-11-28';
+  const plan = [{ slot: 'collation' as const, items: [{ foodId: 'x', grams: 10, cooked: false }] }];
+
+  it('garde aujourd’hui et les jours à venir, écarte le passé', () => {
+    const r = trainingDaysOf({ trainingDays: { '2026-11-27': {}, '2026-11-28': {}, '2026-11-30': {} } }, today);
+    expect(Object.keys(r).sort()).toEqual(['2026-11-28', '2026-11-30']);
+  });
+
+  it('reprend l’ancien format (une seule séance) sans la perdre', () => {
+    const r = trainingDaysOf({ trainingDay: { date: today, previous: plan } }, today);
+    expect(r[today]).toEqual({ previous: plan });
+  });
+
+  it('déclarée seulement si le plan de ce jour est bien figé', () => {
+    const s = { trainingDays: { '2026-11-30': {} }, planSnapshots: { '2026-11-30': plan } };
+    expect(isTrainingDeclared(s, '2026-11-30', today)).toBe(true);
+    expect(isTrainingDeclared({ trainingDays: { '2026-11-30': {} } }, '2026-11-30', today)).toBe(false);
+    expect(isTrainingDeclared(s, '2026-11-29', today)).toBe(false);
   });
 });

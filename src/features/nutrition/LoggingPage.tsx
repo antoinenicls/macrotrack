@@ -24,6 +24,7 @@ import { getTemplateForDate } from '@/lib/templates';
 import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
+import { TrainingDayCard } from '@/features/dashboard/TrainingDayCard';
 
 type EditTarget = { mealId: string; index: number; item: MealItem; food: Food } | null;
 
@@ -234,6 +235,10 @@ export function LoggingPage() {
           </div>
         </Card>
       )}
+
+      {/* Séance : déclarable aussi sur un jour à venir, pour préparer ses boîtes (meal prep)
+          avec la collation pré-training et le reste du menu déjà recalés. */}
+      {(isToday || isFuture) && <TrainingDayCard date={date} />}
 
       {/* Édition verrouillée hors "aujourd'hui" : on consulte, on ne coche pas par défaut */}
       {!isToday && (

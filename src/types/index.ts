@@ -80,6 +80,12 @@ export interface AppSettings {
    */
   trainingDay?: { date: string; previous?: import('./meal').PlanTemplateMeal[] };
   /**
+   * Séances déclarées par date (aujourd'hui ou à venir), cf. lib/trainingDay `TrainingDays`.
+   * Remplace `trainingDay` (une seule séance, aujourd'hui), encore relu pour ne rien perdre
+   * puis retiré à la prochaine écriture. Les dates passées sont purgées.
+   */
+  trainingDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[] }>;
+  /**
    * Surplus NON COMPENSABLE (kcal) d'un jour avec repas estimé, par date : reporté sur les
    * jours suivants (cf. lib/estimateRebalance). Tenu à jour par l'onglet Repas, purgé au-delà
    * de la fenêtre de report.
@@ -89,7 +95,7 @@ export interface AppSettings {
   estimateCarry?: { enabled?: boolean; days?: number; minKcal?: number; maxShare?: number };
   /**
    * Nombre de séances prévues par semaine. Ne sert qu'à la liste de courses : les séances
-   * se déclarant le jour même, c'est ce chiffre qui fait prévoir galettes / miel / banane.
+   * se déclarant souvent le jour même, c'est ce chiffre qui fait prévoir galettes / miel / banane.
    */
   trainingSessionsPerWeek?: number;
   /**

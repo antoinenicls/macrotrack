@@ -15,7 +15,7 @@ import { usableFoodIds, isExcluded } from '@/lib/diet';
 import { applyFoodSwaps, swapInDayPlan } from '@/lib/swap';
 import { applyMealStructure } from '@/lib/mealStructure';
 import { injectAddonFoods } from '@/lib/addons';
-import { buildTrainingDayPlan } from '@/lib/trainingDay';
+import { buildTrainingDayPlan, trainingDaysOf, type TrainingDays } from '@/lib/trainingDay';
 import type { ShoppingState } from '@/lib/shoppingExtras';
 
 /**
@@ -223,13 +223,13 @@ interface ProfileState {
   /** Annule le refeed du jour : retire le snapshot du jour et le marqueur (retour au plan de sèche). */
   clearRefeedToday: () => Promise<void>;
   /**
-   * Déclare une SÉANCE aujourd'hui : la collation devient le bloc pré-training (galettes,
-   * miel, banane) et le reste du jour se re-échelonne autour. Vaut pour aujourd'hui seulement.
-   * Cf. lib/trainingDay.
+   * Déclare une SÉANCE à une date (aujourd'hui ou à venir, pour le meal prep) : la collation
+   * devient le bloc pré-training (galettes, miel, banane) et le reste du jour se
+   * re-échelonne autour, figé en snapshot de ce jour. Cf. lib/trainingDay.
    */
-  applyTrainingToday: () => Promise<void>;
-  /** Annule la séance du jour : restaure le plan du jour d'avant la séance. */
-  clearTrainingToday: () => Promise<void>;
+  applyTraining: (date: string) => Promise<void>;
+  /** Annule la séance d'une date : restaure le plan de ce jour d'avant la séance. */
+  clearTraining: (date: string) => Promise<void>;
   /**
    * Mémorise le surplus non compensable d'un jour avec repas estimé (0 = l'efface), reporté
    * sur les jours suivants. Purge les dates sorties de la fenêtre de report.
@@ -244,6 +244,16 @@ function futureSnapshots(settings: FullSettings, today: string): Record<string, 
     if (date >= today) out[date] = plan;
   }
   return out;
+}
+
+/**
+ * Réglages avec les séances `days` (passé purgé), au nouveau format : l'ancien champ
+ * `trainingDay` (une seule séance) est retiré, son contenu ayant été repris par trainingDaysOf.
+ */
+function withTrainingDays(settings: FullSettings, days: TrainingDays): FullSettings {
+  const { trainingDay: _legacy, ...rest } = settings;
+  void _legacy;
+  return { ...rest, trainingDays: trainingDaysOf({ trainingDays: days }, todayKey()) };
 }
 
 export const useProfileStore = create<ProfileState>((set, get) => ({
@@ -751,7 +761,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // déviation d'un seul jour, figée en snapshot du jour et purgée demain.
     // Séance déjà déclarée : la recharge porte sur le plan d'AVANT la séance, puis la
     // séance est ré-appliquée par-dessus (l'annuler ensuite garde la recharge).
-    const training = settings.trainingDay?.date === today ? settings.trainingDay : undefined;
+    const trainingDays = trainingDaysOf(settings, today);
+    const training = trainingDays[today];
     const base = training ? (training.previous ?? templateWithoutSnapshot(today, settings)) : getTemplateForDate(today, settings);
     const scaledDay = scaleRotationToTargets(
       { [today]: base }, g.macros.kcal, g.macros.protein, g.macros.fat, fs.byId
@@ -763,12 +774,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       if (date > today) planSnapshots[date] = plan;
     }
     planSnapshots[today] = training ? trainingPlan(scaledDay, settings, fs.byId) : scaledDay;
-    await get().saveSettings({
-      ...settings,
-      planSnapshots,
-      lastRefeedDate: today,
-      ...(training ? { trainingDay: { date: today, previous: scaledDay } } : {})
-    });
+    const next = training ? withTrainingDays(settings, { ...trainingDays, [today]: { previous: scaledDay } }) : settings;
+    await get().saveSettings({ ...next, planSnapshots, lastRefeedDate: today });
   },
 
   async clearRefeedToday() {
@@ -782,43 +789,49 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     const { lastRefeedDate: _r, ...restSettings } = settings;
     void _r;
     // Séance déclarée : on la ré-applique sur le plan de sèche retrouvé.
-    if (settings.trainingDay?.date === today) {
+    const trainingDays = trainingDaysOf(settings, today);
+    if (trainingDays[today]) {
       const { useFoodsStore } = await import('./foodsStore');
       const byId = useFoodsStore.getState().byId;
       const base = templateWithoutSnapshot(today, settings);
       planSnapshots[today] = trainingPlan(base, settings, byId);
-      await get().saveSettings({ ...restSettings, planSnapshots, trainingDay: { date: today } });
+      await get().saveSettings({ ...withTrainingDays(restSettings, { ...trainingDays, [today]: {} }), planSnapshots });
       return;
     }
     await get().saveSettings({ ...restSettings, planSnapshots });
   },
 
-  async applyTrainingToday() {
+  async applyTraining(date) {
     const { settings } = get();
     if (!settings) return;
     const today = todayKey();
-    if (settings.trainingDay?.date === today) return;
+    if (date < today) return;
+    const trainingDays = trainingDaysOf(settings, today);
+    if (trainingDays[date] && settings.planSnapshots?.[date]) return;
     const { useFoodsStore } = await import('./foodsStore');
     const byId = useFoodsStore.getState().byId;
-    // Plan effectif du jour (recharge, remplacement ponctuel… inclus), mémorisé tel quel
-    // pour pouvoir le restaurer à l'identique si la séance est annulée.
-    const previous = settings.planSnapshots?.[today];
+    // Plan effectif de ce jour (recharge, remplacement ponctuel… inclus), mémorisé tel quel
+    // pour pouvoir le restaurer à l'identique si la séance est annulée. Un jour à venir est
+    // figé avec les quantités du moment : ce sont celles du meal prep, elles ne doivent plus
+    // bouger si le coach ré-ajuste la cible d'ici là.
+    const previous = settings.planSnapshots?.[date];
     const planSnapshots = futureSnapshots(settings, today);
-    planSnapshots[today] = trainingPlan(getTemplateForDate(today, settings), settings, byId);
-    await get().saveSettings({ ...settings, planSnapshots, trainingDay: { date: today, previous } });
+    planSnapshots[date] = trainingPlan(getTemplateForDate(date, settings), settings, byId);
+    await get().saveSettings({ ...withTrainingDays(settings, { ...trainingDays, [date]: { previous } }), planSnapshots });
   },
 
-  async clearTrainingToday() {
+  async clearTraining(date) {
     const { settings } = get();
     if (!settings) return;
     const today = todayKey();
+    const trainingDays = trainingDaysOf(settings, today);
     const planSnapshots = futureSnapshots(settings, today);
-    const previous = settings.trainingDay?.date === today ? settings.trainingDay.previous : undefined;
-    if (previous) planSnapshots[today] = previous;
-    else delete planSnapshots[today];
-    const { trainingDay: _t, ...restSettings } = settings;
+    const previous = trainingDays[date]?.previous;
+    if (previous) planSnapshots[date] = previous;
+    else delete planSnapshots[date];
+    const { [date]: _t, ...rest } = trainingDays;
     void _t;
-    await get().saveSettings({ ...restSettings, planSnapshots });
+    await get().saveSettings({ ...withTrainingDays(settings, rest), planSnapshots });
   },
 
   async setEstimateSurplus(date, kcal) {

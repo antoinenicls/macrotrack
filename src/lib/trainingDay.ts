@@ -6,8 +6,8 @@ import { quantizeGrams } from './portions';
 /* =========================================================================
  *  Jour de SÉANCE : collation pré-training pour une seule date.
  *
- *  Les jours d'entraînement ne sont pas fixes : l'utilisateur déclare « séance
- *  aujourd'hui » le jour même. La collation reçoit alors le bloc pré-training
+ *  Les jours d'entraînement ne sont pas fixes : l'utilisateur déclare la séance le jour
+ *  même ou à l'avance (pour son meal prep). La collation reçoit alors le bloc pré-training
  *  (galettes de riz + miel + banane : glucides rapides, peu de gras et de fibres) ;
  *  ses protéines (fromage blanc, whey) ET ses oléagineux sont gardés (mangés après la
  *  séance), seuls ses glucides / fruits / appoints (fruits rouges, crème de riz) sont
@@ -31,6 +31,37 @@ export const PRE_WORKOUT_ITEMS: PlanTemplateMeal['items'] = [
   { foodId: 'banane', grams: 110, cooked: false },
   { foodId: 'miel-fleurs', grams: 14, cooked: false }
 ];
+
+/**
+ * Séances déclarées, par date : `previous` = plan figé de ce jour AVANT la séance (absent =
+ * le template du jour), restauré à l'annulation. Aujourd'hui OU un jour à venir : déclarer
+ * la séance de demain dès ce soir permet de préparer ses boîtes (meal prep) avec les bonnes
+ * quantités, le bloc pré-training ayant déjà été repris sur le reste de la journée.
+ */
+export type TrainingDays = Record<string, { previous?: PlanTemplateMeal[] }>;
+
+interface TrainingSettings {
+  trainingDays?: TrainingDays;
+  /** Ancien format (une seule séance, aujourd'hui) : relu pour ne rien perdre. */
+  trainingDay?: { date: string; previous?: PlanTemplateMeal[] };
+  planSnapshots?: Record<string, PlanTemplateMeal[]>;
+}
+
+/** Séances déclarées à partir d'aujourd'hui (ancien format fusionné, passé écarté). */
+export function trainingDaysOf(s: TrainingSettings, today: string): TrainingDays {
+  const out: TrainingDays = {};
+  if (s.trainingDay && s.trainingDay.date >= today) out[s.trainingDay.date] = { previous: s.trainingDay.previous };
+  for (const [d, v] of Object.entries(s.trainingDays ?? {})) if (d >= today) out[d] = v;
+  return out;
+}
+
+/**
+ * Séance déclarée ET appliquée ce jour-là. Le marqueur seul ne suffit pas : un reset du plan
+ * (nouvelle rotation) peut avoir effacé le snapshot du jour, la séance n'est alors plus là.
+ */
+export function isTrainingDeclared(s: TrainingSettings, date: string, today: string): boolean {
+  return !!trainingDaysOf(s, today)[date] && !!s.planSnapshots?.[date];
+}
 
 /** Séances par semaine supposées tant que l'utilisateur ne l'a pas réglé (liste de courses). */
 export const DEFAULT_SESSIONS_PER_WEEK = 3;

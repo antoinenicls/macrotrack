@@ -84,7 +84,15 @@ export interface AppSettings {
    * Remplace `trainingDay` (une seule séance, aujourd'hui), encore relu pour ne rien perdre
    * puis retiré à la prochaine écriture. Les dates passées sont purgées.
    */
-  trainingDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[] }>;
+  trainingDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; auto?: boolean }>;
+  /**
+   * PROGRAMME d'entraînement : jours habituels (ISO, 1 = lundi … 7 = dimanche). Posés d'office
+   * jusqu'à la fin de la semaine prochaine ; leur nombre est le PLAFOND de la semaine (on peut
+   * en faire moins, jamais plus). Absent ou vide = séances déclarées une par une.
+   */
+  trainingProgram?: number[];
+  /** Jours du programme retirés ou déplacés ailleurs : ne pas les reposer d'office. */
+  trainingSkips?: string[];
   /**
    * Surplus NON COMPENSABLE (kcal) d'un jour avec repas estimé, par date : reporté sur les
    * jours suivants (cf. lib/estimateRebalance). Tenu à jour par l'onglet Repas, purgé au-delà

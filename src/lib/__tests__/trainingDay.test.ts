@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, trainingDaysOf, isTrainingDeclared } from '../trainingDay';
+import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, trainingDaysOf, isTrainingDeclared, isoWeekday, weekStartKey, canAddSession, moveTargets, programDatesToSchedule, programHorizonEnd, withSlotFrom } from '../trainingDay';
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
 import type { Food, PlanTemplateMeal } from '@/types';
@@ -88,9 +88,9 @@ describe('trainingDaysOf / isTrainingDeclared — séances à l’avance (meal p
   const today = '2026-11-28';
   const plan = [{ slot: 'collation' as const, items: [{ foodId: 'x', grams: 10, cooked: false }] }];
 
-  it('garde aujourd’hui et les jours à venir, écarte le passé', () => {
-    const r = trainingDaysOf({ trainingDays: { '2026-11-27': {}, '2026-11-28': {}, '2026-11-30': {} } }, today);
-    expect(Object.keys(r).sort()).toEqual(['2026-11-28', '2026-11-30']);
+  it('garde la semaine en cours (passé compris, pour le plafond) et la suite, écarte avant', () => {
+    const r = trainingDaysOf({ trainingDays: { '2026-11-22': {}, '2026-11-24': {}, '2026-11-28': {}, '2026-11-30': {} } }, today);
+    expect(Object.keys(r).sort()).toEqual(['2026-11-24', '2026-11-28', '2026-11-30']);
   });
 
   it('reprend l’ancien format (une seule séance) sans la perdre', () => {
@@ -103,5 +103,58 @@ describe('trainingDaysOf / isTrainingDeclared — séances à l’avance (meal p
     expect(isTrainingDeclared(s, '2026-11-30', today)).toBe(true);
     expect(isTrainingDeclared({ trainingDays: { '2026-11-30': {} } }, '2026-11-30', today)).toBe(false);
     expect(isTrainingDeclared(s, '2026-11-29', today)).toBe(false);
+  });
+});
+
+describe('programme d’entraînement : jours fixes, plafond, déplacements', () => {
+  // Samedi 28 nov. 2026 ; semaine du lundi 23 au dimanche 29.
+  const today = '2026-11-28';
+
+  it('jours ISO et début de semaine', () => {
+    expect(isoWeekday('2026-11-23')).toBe(1);
+    expect(isoWeekday('2026-11-29')).toBe(7);
+    expect(weekStartKey(today)).toBe('2026-11-23');
+    expect(programHorizonEnd(today)).toBe('2026-12-06');
+  });
+
+  it('pose les jours du programme d’aujourd’hui à la fin de la semaine prochaine', () => {
+    const r = programDatesToSchedule({ program: [1, 3, 6], days: {}, skips: [], today, horizonEnd: programHorizonEnd(today) });
+    expect(r).toEqual(['2026-11-28', '2026-11-30', '2026-12-02', '2026-12-05']);
+  });
+
+  it('un jour retiré n’est pas reposé', () => {
+    const r = programDatesToSchedule({ program: [1, 3, 6], days: {}, skips: ['2026-12-02'], today, horizonEnd: programHorizonEnd(today) });
+    expect(r).not.toContain('2026-12-02');
+  });
+
+  it('séance déplacée : la semaine est pleine, le jour habituel n’est pas reposé', () => {
+    // Programme lun/mer (2 séances) ; lundi 30 déplacé au mardi 1 → mercredi 2 reste, pas de 3e.
+    const days = { '2026-12-01': {} };
+    const r = programDatesToSchedule({ program: [1, 3], days, skips: ['2026-11-30'], today, horizonEnd: programHorizonEnd(today) });
+    expect(r).toEqual(['2026-12-02']);
+  });
+
+  it('plafond : on peut en faire moins, jamais plus que le programme', () => {
+    const full = { '2026-11-23': {}, '2026-11-25': {}, '2026-11-27': {} };
+    expect(canAddSession([1, 3, 5], full, today)).toBe(false);
+    expect(canAddSession([1, 3, 5], { '2026-11-23': {} }, today)).toBe(true);
+    expect(canAddSession(undefined, full, today)).toBe(true);
+  });
+
+  it('déplacement : même semaine, pas dans le passé, jour libre', () => {
+    const days = { '2026-11-30': {}, '2026-12-02': {} };
+    expect(moveTargets(days, '2026-11-30', '2026-11-30')).toEqual(['2026-12-01', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  });
+
+  it('boîtes prêtes : seule la collation change', () => {
+    const plan = [
+      { slot: 'dejeuner' as const, items: [{ foodId: 'riz', grams: 60, cooked: false }] },
+      { slot: 'collation' as const, items: [{ foodId: 'galettes-riz-complet', grams: 30, cooked: false }] }
+    ];
+    const base = [{ slot: 'collation' as const, items: [{ foodId: 'skyr', grams: 150, cooked: false }] }];
+    const r = withSlotFrom(plan, base);
+    expect(r.find((m) => m.slot === 'dejeuner')!.items[0].grams).toBe(60);
+    expect(r.find((m) => m.slot === 'collation')!.items[0].foodId).toBe('skyr');
+    expect(withSlotFrom(plan, []).some((m) => m.slot === 'collation')).toBe(false);
   });
 });

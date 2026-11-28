@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { SegmentedControl } from '@/components/ui';
 import { ProfileForm } from './ProfileForm';
 import { MacroTargetsForm } from './MacroTargetsForm';
+import { TrainingProgramPanel } from './TrainingProgramPanel';
 import { DietProfilePanel } from './DietProfilePanel';
 import { MealStructurePanel } from './MealStructurePanel';
 import { FoodSelectionPanel } from './FoodSelectionPanel';
@@ -19,7 +20,7 @@ import { WhatsNewCard } from '@/features/onboarding/WhatsNew';
 type Section = 'objectif' | 'aliments' | 'semaine' | 'reglages';
 
 const SECTIONS: { value: Section; label: string; intro: string }[] = [
-  { value: 'objectif', label: 'Objectif', intro: 'Qui tu es et ce que tu vises : tes calories en découlent.' },
+  { value: 'objectif', label: 'Objectif', intro: 'Qui tu es, ce que tu vises et quand tu t\'entraînes.' },
   { value: 'aliments', label: 'Aliments', intro: 'Ce que tu manges et quand : ton plan est construit avec.' },
   { value: 'semaine',  label: 'Semaine',  intro: 'Le résultat : tes 7 menus et ce qu\'ils couvrent.' },
   { value: 'reglages', label: 'Réglages', intro: 'Sécurités, repas mangés dehors, sauvegarde, ton avis.' }
@@ -58,6 +59,7 @@ export function PlanPage() {
         <>
           <ProfileForm />
           <MacroTargetsForm />
+          <TrainingProgramPanel />
         </>
       )}
 

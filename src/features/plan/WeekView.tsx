@@ -404,11 +404,15 @@ export function WeekView({ open, onClose }: Props) {
       .map((d) => (restock && d.date === today ? { ...d, meals: d.plannedMeals } : d)),
     [days, skips, restock, today]
   );
+  // Programme réglé : chaque séance est déjà posée dans son jour (bloc compris), rien à ajouter.
+  const hasProgram = (settings?.trainingProgram?.length ?? 0) > 0;
+  const plannedSessions = useMemo(() => rangeDays.filter((d) => isTrainingDay(d.meals)).length, [rangeDays]);
   const sessionsLeft = useMemo(() => {
+    if (hasProgram) return 0;
     const inRange = rangeDays.filter((d) => isTrainingDay(d.meals)).length;
     const outside = days.filter((d) => skips.has(d.date) && isTrainingDay(d.meals)).length;
     return sessionsLeftInRange(sessionsPerWeek, outside, inRange, rangeDays.length);
-  }, [days, rangeDays, skips, sessionsPerWeek]);
+  }, [days, rangeDays, skips, sessionsPerWeek, hasProgram]);
   const setSessionsPerWeek = (n: number) => {
     if (!settings) return;
     haptic('selection');
@@ -851,8 +855,11 @@ export function WeekView({ open, onClose }: Props) {
               <Dumbbell size={16} className="shrink-0 text-brand" />
               <div className="flex-1 min-w-0 text-xs text-text-muted leading-snug">
                 <span className="font-semibold text-text">Séances prévues</span>
-                <br />galettes, miel, banane
+                <br />{hasProgram ? 'selon ton programme' : 'galettes, miel, banane'}
               </div>
+              {hasProgram ? (
+                <span className="shrink-0 px-3 text-sm font-bold tabular-nums">{plannedSessions}</span>
+              ) : (
               <div className="shrink-0 flex items-center gap-1 rounded-xl p-1" style={{ backgroundColor: '#F5F5F7' }}>
                 <button
                   type="button"
@@ -874,6 +881,7 @@ export function WeekView({ open, onClose }: Props) {
                   <Plus size={15} />
                 </button>
               </div>
+              )}
             </div>
           </Card>
         )}

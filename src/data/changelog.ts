@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-28-programme',
+    title: 'Ton programme, posé d\'office',
+    body: "Règle tes jours de séance dans Plan › Objectif : ils sont prévus chaque semaine pour ton meal prep. Un empêchement ? Déplace ou retire la séance dans Repas."
+  },
+  {
     id: '2026-11-28-seance-avance',
     title: 'Séances prévues à l\'avance',
     body: "Dans Repas, choisis un jour à venir et déclare ta séance : la collation pré-training et le reste du menu sont recalés pour ton meal prep."

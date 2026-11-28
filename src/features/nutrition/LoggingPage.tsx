@@ -25,6 +25,7 @@ import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from '@/features/dashboard/TrainingDayCard';
+import { isTrainingDeclared, trainingDaysOf } from '@/lib/trainingDay';
 
 type EditTarget = { mealId: string; index: number; item: MealItem; food: Food } | null;
 
@@ -164,6 +165,10 @@ export function LoggingPage() {
   const canEdit = isToday || editMode;
   // Total prévu du jour (plan type) — affiché pour les jours futurs
   const dayPlan = settings ? getTemplateForDate(date, settings) : [];
+  // Séances prévues, marquées d'un point dans la bande de jours.
+  const sessionDates = new Set(
+    settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => isTrainingDeclared(settings, d, todayKey())) : []
+  );
   // Surplus d'un repas estimé des jours précédents, reporté sur celui-ci (féculents et gras).
   const dayKcal = planKcal(dayPlan, byId);
   const carry = carrySettingsOf(settings);
@@ -205,7 +210,7 @@ export function LoggingPage() {
       </button>
 
       {/* Bande de jours pour naviguer */}
-      <DayStrip selectedDate={date} onSelect={setDate} />
+      <DayStrip selectedDate={date} onSelect={setDate} markedDates={sessionDates} />
 
       {/* Bannière de contexte selon le jour */}
       {!isToday && (

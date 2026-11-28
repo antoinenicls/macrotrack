@@ -48,6 +48,8 @@ export function App() {
         if (ps.settings?.adaptiveTargets) {
           await ps.recalcTargetsFromWeight().catch((e) => console.warn('[boot] recalc cible', e));
         }
+        // Séances du programme posées d'office jusqu'à la fin de la semaine prochaine.
+        await useProfileStore.getState().syncProgramSessions().catch((e) => console.warn('[boot] séances', e));
         if (!cancelled) setReady(true);
       } catch (e) {
         console.error('[boot]', e);

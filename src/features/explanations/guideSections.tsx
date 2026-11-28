@@ -297,26 +297,36 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
     {
       id: 'seance', group: 'daily', icon: Dumbbell,
       title: 'Jour de séance',
-      summary: 'Déclare ta séance, même à l\'avance pour ton meal prep : collation pré-training, reste du menu recalé.',
-      keywords: 'seance entrainement sport muscu musculation training pre-training pre workout galettes riz miel banane collation meal prep avance demain boites',
+      summary: 'Tes jours de programme, posés d\'office : collation pré-training, menu recalé, séance déplaçable.',
+      keywords: 'seance entrainement sport muscu musculation training pre-training pre workout galettes riz miel banane collation meal prep avance demain boites programme jours fixes deplacer retirer decaler',
       body: (
         <>
-          <Where>Accueil → « Séance aujourd'hui ? », ou Repas → un jour à venir → « Séance demain ? »</Where>
+          <Where>Plan → Objectif → Mon programme · Repas → un jour → « Séance ? » ou « Modifier »</Where>
           <p>
-            Tes jours d'entraînement ne sont pas fixes : tu déclares la séance le jour même, ou
-            à l'avance pour préparer tes boîtes avec les bonnes quantités. Ta collation devient le <B>bloc pré-training</B> : 4 galettes de riz (30 g), 1 banane (110 g)
-            et du miel (14 g), des glucides rapides et digestes.
+            Règle tes jours habituels dans <B>Mon programme</B> : chaque séance est posée d'office
+            jusqu'à la fin de la semaine prochaine (un point sous le jour, dans Repas). Sans
+            programme, tu déclares chaque séance, le jour même ou à l'avance. Ce jour-là, ta
+            collation devient le <B>bloc pré-training</B> : 4 galettes de riz (30 g), 1 banane
+            (110 g) et du miel (14 g), des glucides rapides et digestes.
           </p>
           <Bullets items={[
             <>Fromage blanc, whey et oléagineux de la collation sont <B>gardés</B> (à manger après la séance) ; seuls les fruits et appoints glucidiques sortent.</>,
             <>Les calories du bloc sont reprises sur les <B>féculents et matières grasses</B> du reste de la journée, tous du même pourcentage, chacun gardant au moins 60 % de sa portion. Les protéines ne bougent pas.</>,
             <>Si ce plancher ne suffit pas, la journée dépasse un peu sa cible plutôt que de te servir 5 g de riz.</>
           ]} />
+          <Callout title="Un empêchement ?">
+            <p>
+              « Modifier » sur une séance : <B>déplace-la</B> sur un autre jour de la semaine, ou
+              <B> retire-la</B> (semaine chargée, déplacement). Tu peux en faire moins que ton
+              programme, jamais plus. Boîtes déjà prêtes : active « Mes boîtes sont prêtes », seule
+              la collation change de jour (environ 150 à 250 kcal d'écart, qui s'équilibrent sur
+              la semaine).
+            </p>
+          </Callout>
           <Note>
-            Annulable, et cumulable avec un jour de recharge. Une séance à l'avance garde les
-            quantités du moment, celles de tes boîtes, même si le coach ajuste ta cible d'ici là. Pour
-            la liste de courses, règle « Séances prévues » (par défaut {DEFAULT_SESSIONS_PER_WEEK} par
-            semaine) : l'app y ajoute le bloc pour les séances restantes.
+            Cumulable avec un jour de recharge. Une séance déclarée ou retouchée à la main garde
+            les quantités du moment, celles de tes boîtes. Sans programme, la liste de courses
+            prévoit « Séances prévues » (par défaut {DEFAULT_SESSIONS_PER_WEEK} par semaine).
           </Note>
         </>
       )

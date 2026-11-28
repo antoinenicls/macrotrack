@@ -15,7 +15,7 @@ import { usableFoodIds, isExcluded } from '@/lib/diet';
 import { applyFoodSwaps, swapInDayPlan } from '@/lib/swap';
 import { applyMealStructure } from '@/lib/mealStructure';
 import { injectAddonFoods } from '@/lib/addons';
-import { buildTrainingDayPlan, trainingDaysOf, type TrainingDays } from '@/lib/trainingDay';
+import { buildTrainingDayPlan, trainingDaysOf, canAddSession, programDatesToSchedule, programHorizonEnd, isoWeekday, weekStartKey, withSlotFrom, type TrainingDays } from '@/lib/trainingDay';
 import type { ShoppingState } from '@/lib/shoppingExtras';
 
 /**
@@ -227,9 +227,22 @@ interface ProfileState {
    * devient le bloc pré-training (galettes, miel, banane) et le reste du jour se
    * re-échelonne autour, figé en snapshot de ce jour. Cf. lib/trainingDay.
    */
-  applyTraining: (date: string) => Promise<void>;
-  /** Annule la séance d'une date : restaure le plan de ce jour d'avant la séance. */
+  applyTraining: (date: string) => Promise<'added' | 'full' | 'noop'>;
+  /**
+   * Retire la séance d'une date : restaure le plan de ce jour d'avant la séance. Un jour du
+   * programme retiré n'est plus reposé d'office (semaine chargée, déplacement…).
+   */
   clearTraining: (date: string) => Promise<void>;
+  /**
+   * Déplace une séance sur un autre jour de la même semaine. `keepBoxes` : les repas sont
+   * déjà préparés → seule la collation suit la séance (bloc pré-training retiré de `from`,
+   * posé sur `to`), le reste des deux journées ne bouge pas. Sinon les deux menus sont recalés.
+   */
+  moveTraining: (from: string, to: string, keepBoxes: boolean) => Promise<void>;
+  /** Règle les jours habituels du programme (ISO 1-7) et pose les séances qui en découlent. */
+  setTrainingProgram: (weekdays: number[]) => Promise<void>;
+  /** Pose d'office les séances du programme jusqu'à la fin de la semaine prochaine. */
+  syncProgramSessions: () => Promise<void>;
   /**
    * Mémorise le surplus non compensable d'un jour avec repas estimé (0 = l'efface), reporté
    * sur les jours suivants. Purge les dates sorties de la fenêtre de report.
@@ -250,10 +263,36 @@ function futureSnapshots(settings: FullSettings, today: string): Record<string, 
  * Réglages avec les séances `days` (passé purgé), au nouveau format : l'ancien champ
  * `trainingDay` (une seule séance) est retiré, son contenu ayant été repris par trainingDaysOf.
  */
-function withTrainingDays(settings: FullSettings, days: TrainingDays): FullSettings {
+function withTrainingDays(settings: FullSettings, days: TrainingDays, skips = settings.trainingSkips): FullSettings {
   const { trainingDay: _legacy, ...rest } = settings;
   void _legacy;
-  return { ...rest, trainingDays: trainingDaysOf({ trainingDays: days }, todayKey()) };
+  const today = todayKey();
+  const from = weekStartKey(today);
+  return {
+    ...rest,
+    trainingDays: trainingDaysOf({ trainingDays: days }, today),
+    trainingSkips: [...new Set((skips ?? []).filter((d) => d >= from))]
+  };
+}
+
+/** Le jour fait-il partie du programme (jours habituels) ? */
+const isProgramDay = (settings: FullSettings, date: string) =>
+  (settings.trainingProgram ?? []).includes(isoWeekday(date));
+
+/**
+ * Après un ré-ajustement de la cible (rotation rebâtie) : les séances posées d'office par le
+ * programme et jamais retouchées suivent la nouvelle cible, comme un jour normal. Celles
+ * déclarées ou retouchées à la main gardent leurs quantités (boîtes du meal prep).
+ */
+function refreshAutoSessions(next: FullSettings, byId: (id: string) => Food | undefined): FullSettings {
+  const today = todayKey();
+  const days = trainingDaysOf(next, today);
+  const planSnapshots = { ...(next.planSnapshots ?? {}) };
+  for (const [date, entry] of Object.entries(days)) {
+    if (date <= today || !entry.auto || entry.previous) continue;
+    planSnapshots[date] = trainingPlan(templateWithoutSnapshot(date, next), next, byId);
+  }
+  return { ...next, planSnapshots };
 }
 
 export const useProfileStore = create<ProfileState>((set, get) => ({
@@ -507,7 +546,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         ? (settings.bulkStartedAt == null ? { bulkStartedAt: now } : {})
         : { bulkStartedAt: undefined };
 
-    const nextSettings: FullSettings = {
+    const nextSettings: FullSettings = refreshAutoSessions({
       ...settings,
       weeklyTemplates: scaled,
       planSnapshots,
@@ -522,7 +561,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         ? { goalMode: 'maintain' as GoalMode, deficitKcal: 0, lossRatePctPerWeek: 0, gainRatePctPerWeek: 0, goalReachedAt: settings.goalReachedAt ?? now, recoveryStartedAt: undefined }
         : {}),
       ...(applyNudge ? { trendAdjustKcal: reco.trendAdjustKcal, lastAutoAdjustAt: now } : {})
-    };
+    }, byId);
     await settingsRepo.put(nextSettings);
     set({ profile: updated, settings: nextSettings });
 
@@ -564,7 +603,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Idem : on ne fige la journée en cours que si elle est déjà entamée (sinon la
     // nouvelle cible s'applique immédiatement au menu du jour).
     const planSnapshots = freezeTodayPlan(settings, isTodayStarted(await mealsRepo.all()));
-    const nextSettings: FullSettings = { ...settings, weeklyTemplates: scaled, planSnapshots };
+    const nextSettings: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId);
     await settingsRepo.put(nextSettings);
     set({ profile: updated, settings: nextSettings });
   },
@@ -594,7 +633,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // On ne fige la journée en cours que si elle est entamée : sinon le changement de
     // sélection s'applique tout de suite au menu du jour (au lieu d'attendre demain).
     const planSnapshots = freezeTodayPlan(settings, isTodayStarted(await mealsRepo.all()));
-    const next: FullSettings = { ...settings, weeklyTemplates: scaled, planSnapshots };
+    const next: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId);
     await settingsRepo.put(next);
     set({ settings: next });
   },
@@ -727,7 +766,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Purge du passé au passage (même règle que le gel automatique).
     for (const d of Object.keys(planSnapshots)) if (d < today) delete planSnapshots[d];
     planSnapshots[dateKey] = next;
-    await get().saveSettings({ ...settings, planSnapshots });
+    // Séance posée d'office et retouchée à la main : elle garde désormais ses quantités.
+    const days = trainingDaysOf(settings, today);
+    const touched = days[dateKey]?.auto ? withTrainingDays(settings, { ...days, [dateKey]: { ...days[dateKey], auto: false } }) : settings;
+    await get().saveSettings({ ...touched, planSnapshots });
   },
 
   async autoRefeedForEstimate(overshootKcal) {
@@ -803,21 +845,24 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
   async applyTraining(date) {
     const { settings } = get();
-    if (!settings) return;
+    if (!settings) return 'noop';
     const today = todayKey();
-    if (date < today) return;
+    if (date < today) return 'noop';
     const trainingDays = trainingDaysOf(settings, today);
-    if (trainingDays[date] && settings.planSnapshots?.[date]) return;
+    if (trainingDays[date] && settings.planSnapshots?.[date]) return 'noop';
+    // Le programme est un plafond : semaine déjà pleine → il faut en déplacer une.
+    if (!trainingDays[date] && !canAddSession(settings.trainingProgram, trainingDays, date)) return 'full';
     const { useFoodsStore } = await import('./foodsStore');
     const byId = useFoodsStore.getState().byId;
     // Plan effectif de ce jour (recharge, remplacement ponctuel… inclus), mémorisé tel quel
-    // pour pouvoir le restaurer à l'identique si la séance est annulée. Un jour à venir est
-    // figé avec les quantités du moment : ce sont celles du meal prep, elles ne doivent plus
-    // bouger si le coach ré-ajuste la cible d'ici là.
+    // pour pouvoir le restaurer à l'identique si la séance est annulée. Déclarée à la main,
+    // elle est figée avec les quantités du moment : celles du meal prep.
     const previous = settings.planSnapshots?.[date];
     const planSnapshots = futureSnapshots(settings, today);
     planSnapshots[date] = trainingPlan(getTemplateForDate(date, settings), settings, byId);
-    await get().saveSettings({ ...withTrainingDays(settings, { ...trainingDays, [date]: { previous } }), planSnapshots });
+    const skips = (settings.trainingSkips ?? []).filter((d) => d !== date);
+    await get().saveSettings({ ...withTrainingDays(settings, { ...trainingDays, [date]: { previous } }, skips), planSnapshots });
+    return 'added';
   },
 
   async clearTraining(date) {
@@ -831,7 +876,84 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     else delete planSnapshots[date];
     const { [date]: _t, ...rest } = trainingDays;
     void _t;
-    await get().saveSettings({ ...withTrainingDays(settings, rest), planSnapshots });
+    const skips = isProgramDay(settings, date) ? [...(settings.trainingSkips ?? []), date] : settings.trainingSkips;
+    await get().saveSettings({ ...withTrainingDays(settings, rest, skips), planSnapshots });
+  },
+
+  async moveTraining(from, to, keepBoxes) {
+    const { settings } = get();
+    if (!settings || from === to) return;
+    const today = todayKey();
+    const trainingDays = trainingDaysOf(settings, today);
+    if (!trainingDays[from] || trainingDays[to] || to < today) return;
+    const { useFoodsStore } = await import('./foodsStore');
+    const byId = useFoodsStore.getState().byId;
+    const planSnapshots = futureSnapshots(settings, today);
+
+    // Jour quitté : le plan d'avant la séance, ou (boîtes prêtes) le plan de séance avec
+    // la collation habituelle remise à la place du bloc pré-training.
+    const fromBase = trainingDays[from].previous ?? templateWithoutSnapshot(from, settings);
+    if (from >= today) {
+      if (keepBoxes) planSnapshots[from] = withSlotFrom(getTemplateForDate(from, settings), fromBase);
+      else if (trainingDays[from].previous) planSnapshots[from] = trainingDays[from].previous!;
+      else delete planSnapshots[from];
+    }
+    // Jour d'arrivée : séance complète (menu recalé), ou seulement le bloc dans la collation.
+    const toCurrent = getTemplateForDate(to, settings);
+    const toTraining = trainingPlan(toCurrent, settings, byId);
+    planSnapshots[to] = keepBoxes ? withSlotFrom(toCurrent, toTraining) : toTraining;
+
+    const { [from]: _f, ...rest } = trainingDays;
+    void _f;
+    const skips = [...(settings.trainingSkips ?? []).filter((d) => d !== to), ...(isProgramDay(settings, from) ? [from] : [])];
+    await get().saveSettings({
+      ...withTrainingDays(settings, { ...rest, [to]: { previous: settings.planSnapshots?.[to] } }, skips),
+      planSnapshots
+    });
+  },
+
+  async setTrainingProgram(weekdays) {
+    const { settings } = get();
+    if (!settings) return;
+    const program = [...new Set(weekdays)].filter((d) => d >= 1 && d <= 7).sort();
+    const today = todayKey();
+    const trainingDays = trainingDaysOf(settings, today);
+    const planSnapshots = futureSnapshots(settings, today);
+    // Séances posées d'office qui ne tombent plus sur un jour du programme : retirées (plan
+    // d'avant restauré). Les séances déclarées à la main restent.
+    const kept: TrainingDays = {};
+    for (const [date, entry] of Object.entries(trainingDays)) {
+      if (entry.auto && date >= today && !program.includes(isoWeekday(date))) {
+        if (entry.previous) planSnapshots[date] = entry.previous;
+        else delete planSnapshots[date];
+      } else kept[date] = entry;
+    }
+    // Nouveau programme : les retraits à venir repartent de zéro.
+    const skips = (settings.trainingSkips ?? []).filter((d) => d < today);
+    await get().saveSettings({ ...withTrainingDays({ ...settings, trainingProgram: program }, kept, skips), planSnapshots });
+    await get().syncProgramSessions();
+  },
+
+  async syncProgramSessions() {
+    const { settings } = get();
+    if (!settings || !(settings.trainingProgram?.length)) return;
+    const today = todayKey();
+    const trainingDays = trainingDaysOf(settings, today);
+    const dates = programDatesToSchedule({
+      program: settings.trainingProgram, days: trainingDays, skips: settings.trainingSkips,
+      today, horizonEnd: programHorizonEnd(today)
+    });
+    if (dates.length === 0) return;
+    const { useFoodsStore } = await import('./foodsStore');
+    const byId = useFoodsStore.getState().byId;
+    if (useFoodsStore.getState().foods.length === 0) return;
+    const planSnapshots = futureSnapshots(settings, today);
+    const next = { ...trainingDays };
+    for (const date of dates) {
+      next[date] = { previous: settings.planSnapshots?.[date], auto: true };
+      planSnapshots[date] = trainingPlan(getTemplateForDate(date, settings), settings, byId);
+    }
+    await get().saveSettings({ ...withTrainingDays(settings, next), planSnapshots });
   },
 
   async setEstimateSurplus(date, kcal) {

@@ -9,6 +9,8 @@ interface Props {
   onSelect: (date: string) => void;
   /** Nombre de semaines affichées à partir du lundi en cours (par défaut 2). */
   weeks?: number;
+  /** Jours marqués d'un point (séances prévues). */
+  markedDates?: Set<string>;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  *  - Tap → change de jour.
  *  - Auto-scroll pour garder le jour sélectionné visible et centré.
  */
-export function DayStrip({ selectedDate, onSelect, weeks = 2 }: Props) {
+export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates }: Props) {
   const today = todayKey();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -59,7 +61,7 @@ export function DayStrip({ selectedDate, onSelect, weeks = 2 }: Props) {
             data-day={d}
             onClick={() => { if (!isSelected) haptic('selection'); onSelect(d); }}
             className={[
-              'shrink-0 flex flex-col items-center justify-center w-12 h-14 rounded-2xl tap no-select transition-colors',
+              'relative shrink-0 flex flex-col items-center justify-center w-12 h-14 rounded-2xl tap no-select transition-colors',
               isSelected
                 ? 'bg-brand text-white'
                 : isPast
@@ -72,6 +74,12 @@ export function DayStrip({ selectedDate, onSelect, weeks = 2 }: Props) {
               {format(date, 'EEE', { locale: fr }).slice(0, 3)}
             </span>
             <span className="text-base font-bold leading-none">{format(date, 'd')}</span>
+            {markedDates?.has(d) && (
+              <span
+                aria-label="séance"
+                className={`absolute bottom-1.5 h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-brand'}`}
+              />
+            )}
           </button>
         );
       })}

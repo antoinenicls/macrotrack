@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import { Card } from '@/components/ui';
+import { Button, Card, Sheet, ToggleRow } from '@/components/ui';
 import { Dumbbell, Check } from 'lucide-react';
-import { useProfileStore } from '@/store/profileStore';
-import { useUIStore } from '@/store/uiStore';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { useProfileStore } from '@/store/profileStore';
+import { useUIStore } from '@/store/uiStore';
 import { todayKey, parseDayKey, addDays, dayKey } from '@/lib/dates';
-import { isTrainingDeclared } from '@/lib/trainingDay';
+import { isTrainingDeclared, moveTargets, trainingDaysOf } from '@/lib/trainingDay';
 import { haptic } from '@/lib/haptic';
+
+/** « aujourd'hui », « demain », sinon le nom du jour (la bande de jours couvre 2 semaines). */
+function dayWord(day: string, today: string): string {
+  if (day === today) return 'aujourd’hui';
+  if (day === dayKey(addDays(parseDayKey(today), 1))) return 'demain';
+  return format(parseDayKey(day), 'EEEE', { locale: fr });
+}
 
 /**
  * Carte « Séance aujourd'hui ? » (ou « demain ? », « jeudi ? » sur un jour à venir de
- * l'onglet Repas) : les jours d'entraînement ne sont pas fixes, on déclare la séance le
- * jour même ou à l'avance pour son meal prep. Un tap → la collation devient le bloc
- * pré-training (galettes de riz + miel + banane), le reste du menu se ré-ajuste (mêmes
- * calories et protéines). Annulable. Cf. lib/trainingDay, applyTraining.
+ * l'onglet Repas) : on déclare la séance le jour même ou à l'avance pour son meal prep, et
+ * les jours du programme (Plan › Objectif) sont posés d'office. Un tap → la collation devient
+ * le bloc pré-training (galettes de riz + miel + banane), le reste du menu se ré-ajuste
+ * (mêmes calories et protéines). Une séance prévue se DÉPLACE sur un autre jour de la
+ * semaine ou se retire (semaine chargée, déplacement). Cf. lib/trainingDay.
  *
  * Tient sur UNE ligne (icône · texte · action, centrés verticalement) pour rester visible
  * sur l'accueil sans scroll, juste sous « À faire aujourd'hui ».
@@ -23,27 +31,43 @@ export function TrainingDayCard({ date }: { date?: string }) {
   const settings = useProfileStore((s) => s.settings);
   const applyTraining = useProfileStore((s) => s.applyTraining);
   const clearTraining = useProfileStore((s) => s.clearTraining);
+  const moveTraining = useProfileStore((s) => s.moveTraining);
   const toast = useUIStore((s) => s.toast);
   const [busy, setBusy] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [keepBoxes, setKeepBoxes] = useState(false);
 
   if (!settings) return null;
   const today = todayKey();
   const day = date ?? today;
   const active = isTrainingDeclared(settings, day, today);
-  // « aujourd'hui », « demain », sinon le nom du jour (la bande de jours couvre 2 semaines).
-  const when = day === today ? 'aujourd’hui'
-    : day === dayKey(addDays(parseDayKey(today), 1)) ? 'demain'
-    : format(parseDayKey(day), 'EEEE', { locale: fr });
+  const when = dayWord(day, today);
+  const targets = active ? moveTargets(trainingDaysOf(settings, today), day, today) : [];
+  const programCount = settings.trainingProgram?.length ?? 0;
 
-  const run = async (fn: () => Promise<void>, msg: string, tone: 'success' | 'info') => {
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
-    try {
-      await fn();
-      toast(msg, tone);
-    } finally {
-      setBusy(false);
-    }
+    try { await fn(); } finally { setBusy(false); }
   };
+
+  const add = () => run(async () => {
+    haptic('selection');
+    const r = await applyTraining(day);
+    if (r === 'full') toast(`Ton programme prévoit ${programCount} séances cette semaine : déplace-en une plutôt.`, 'info');
+    else if (r === 'added') toast(`🏋️ Séance ${when} : ta collation passe en pré-training.`, 'success');
+  });
+  const remove = () => run(async () => {
+    haptic('light');
+    await clearTraining(day);
+    setEditOpen(false);
+    toast(`Séance ${when} retirée : collation habituelle rétablie.`, 'info');
+  });
+  const move = (to: string) => run(async () => {
+    haptic('selection');
+    await moveTraining(day, to, keepBoxes);
+    setEditOpen(false);
+    toast(`Séance déplacée ${dayWord(to, today) === 'demain' ? 'à demain' : `au ${format(parseDayKey(to), 'EEEE d', { locale: fr })}`}.`, 'success');
+  });
 
   return (
     <Card className="!p-4" style={active ? { backgroundColor: '#F0F7FF', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
@@ -65,23 +89,60 @@ export function TrainingDayCard({ date }: { date?: string }) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => { haptic('light'); void run(() => clearTraining(day), 'Séance annulée : collation habituelle rétablie.', 'info'); }}
+            onClick={() => { haptic('light'); setKeepBoxes(false); setEditOpen(true); }}
             className="shrink-0 h-9 px-3 rounded-xl text-sm font-medium disabled:opacity-40 tap active:opacity-70"
             style={{ backgroundColor: '#FFFFFF', color: '#374151', border: '1px solid rgba(0, 96, 223, 0.25)' }}
           >
-            Annuler
+            Modifier
           </button>
         ) : (
           <button
             type="button"
             disabled={busy}
-            onClick={() => { haptic('selection'); void run(() => applyTraining(day), `🏋️ Séance ${when} : ta collation passe en pré-training.`, 'success'); }}
+            onClick={() => void add()}
             className="shrink-0 h-9 px-4 rounded-xl text-sm font-semibold text-white bg-brand active:bg-brand/80 disabled:opacity-40 tap"
           >
             Oui
           </button>
         )}
       </div>
+
+      <Sheet open={editOpen} onClose={() => setEditOpen(false)} title={`Séance ${format(parseDayKey(day), 'EEEE d MMMM', { locale: fr })}`}>
+        <div className="space-y-5 pb-2">
+          <section className="space-y-3">
+            <h3 className="section-label">Déplacer à</h3>
+            {targets.length > 0 ? (
+              <div className="grid grid-cols-4 gap-2">
+                {targets.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void move(d)}
+                    className="pressable flex min-h-[56px] flex-col items-center justify-center rounded-2xl border border-border bg-white disabled:opacity-40"
+                  >
+                    <span className="text-[11px] font-medium uppercase text-text-muted">{format(parseDayKey(d), 'EEE', { locale: fr }).slice(0, 3)}</span>
+                    <span className="text-base font-bold leading-tight">{format(parseDayKey(d), 'd')}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[13px] text-text-muted">Aucun autre jour libre cette semaine.</p>
+            )}
+            {targets.length > 0 && (
+              <ToggleRow
+                label="Mes boîtes sont prêtes"
+                description={keepBoxes ? 'Seule la collation change de jour.' : 'Les deux menus sont recalculés.'}
+                checked={keepBoxes}
+                onToggle={() => { haptic('selection'); setKeepBoxes((k) => !k); }}
+              />
+            )}
+          </section>
+          <Button variant="danger" block disabled={busy} onClick={() => void remove()}>
+            Retirer cette séance
+          </Button>
+        </div>
+      </Sheet>
     </Card>
   );
 }

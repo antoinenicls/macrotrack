@@ -108,6 +108,17 @@ export function TrainingDayCard({ date }: { date: string }) {
         <div className="space-y-5 pb-2">
           <section className="space-y-3">
             <h3 className="section-label">Déplacer à</h3>
+            {/* Avant les jours : toucher un jour déplace aussitôt, le choix doit être fait d'abord. */}
+            {targets.length > 0 && (
+              <ToggleRow
+                label="Repas déjà cuisinés"
+                description={keepBoxes
+                  ? 'Tes boîtes ne bougent pas : seule la collation pré-training change de jour.'
+                  : 'Les quantités des deux jours se recalculent pour la séance.'}
+                checked={keepBoxes}
+                onToggle={() => { haptic('selection'); setKeepBoxes((k) => !k); }}
+              />
+            )}
             {targets.length > 0 ? (
               <div className="grid grid-cols-4 gap-2">
                 {targets.map((d) => (
@@ -125,14 +136,6 @@ export function TrainingDayCard({ date }: { date: string }) {
               </div>
             ) : (
               <p className="text-[13px] text-text-muted">Aucun autre jour libre cette semaine.</p>
-            )}
-            {targets.length > 0 && (
-              <ToggleRow
-                label="Mes boîtes sont prêtes"
-                description={keepBoxes ? 'Seule la collation change de jour.' : 'Les deux menus sont recalculés.'}
-                checked={keepBoxes}
-                onToggle={() => { haptic('selection'); setKeepBoxes((k) => !k); }}
-              />
             )}
           </section>
           <Button variant="danger" block disabled={busy} onClick={() => void remove()}>

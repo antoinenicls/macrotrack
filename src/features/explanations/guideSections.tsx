@@ -318,9 +318,9 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
             <p>
               « Modifier » sur une séance : <B>déplace-la</B> sur un autre jour de la semaine, ou
               <B> retire-la</B> (semaine chargée, déplacement). Tu peux en faire moins que ton
-              programme, jamais plus. Boîtes déjà prêtes : active « Mes boîtes sont prêtes », seule
-              la collation change de jour (environ 150 à 250 kcal d'écart, qui s'équilibrent sur
-              la semaine).
+              programme, jamais plus. Repas déjà cuisinés : active l'option du même nom, tes boîtes
+              ne bougent pas et seule la collation change de jour (environ 150 à 250 kcal d'écart,
+              qui s'équilibrent sur la semaine). Sinon, les quantités des deux jours se recalculent.
             </p>
           </Callout>
           <Note>

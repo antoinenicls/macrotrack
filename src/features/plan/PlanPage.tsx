@@ -29,7 +29,7 @@ const SECTIONS: { value: Section; label: string; intro: string }[] = [
 let lastSection: Section = 'objectif';
 
 /**
- * Plan & Profil, rangé en 4 onglets pour retrouver un réglage sans tout déplier :
+ * Plan (et profil), rangé en 4 onglets pour retrouver un réglage sans tout déplier :
  *  1. Objectif : profil (âge, taille, activité, %MG) + objectif (sèche/maintien/prise, rythme, pause)
  *  2. Aliments : repas de la journée, régime et allergies, mes aliments, ingrédients d'appoint
  *  3. Semaine  : plan de la semaine (lecture seule) + bilan de couverture
@@ -47,7 +47,7 @@ export function PlanPage() {
 
   return (
     <div className="space-y-4 px-4 pb-6">
-      <PageHeader title="Plan & Profil" subtitle="Configuration" />
+      <PageHeader title="Plan" />
 
       <div className="space-y-2">
         <SegmentedControl options={SECTIONS} value={section} onChange={choose} />

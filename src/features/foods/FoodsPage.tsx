@@ -28,7 +28,6 @@ export function FoodsPage() {
     <div className="space-y-4 px-4 pb-6">
       <PageHeader
         title="Aliments"
-        subtitle="Base de données"
       />
 
       <Input placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />

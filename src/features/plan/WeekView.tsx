@@ -891,7 +891,7 @@ export function WeekView({ open, onClose }: Props) {
         )}
 
         {total === 0 ? (
-          <EmptyState title="Aucun aliment planifié" description="Configure ton plan type dans Plan & Profil." />
+          <EmptyState title="Aucun aliment planifié" description="Configure ton plan type dans Plan." />
         ) : !isShoppingWeek ? (
           <div className="space-y-4">
             {groupedLines.map(({ aisle, lines }) => renderAisle(aisle, lines))}

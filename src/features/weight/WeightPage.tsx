@@ -70,7 +70,6 @@ export function WeightPage() {
     <div className="space-y-4 px-4 pb-6">
       <PageHeader
         title="Poids"
-        subtitle="Suivi quotidien"
         right={
           <Button
             size="sm"

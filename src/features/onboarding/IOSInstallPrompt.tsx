@@ -9,7 +9,7 @@ import type { AppSettings } from '@/types';
  * Affiche un bottom-sheet expliquant "Ajouter à l'écran d'accueil".
  * Mémorise la date de dismiss → on ne re-prompt pas avant 14 jours.
  *
- * Se rouvre à la demande depuis Plan & Profil › Réglages (`InstallCard`) :
+ * Se rouvre à la demande depuis Plan › Réglages (`InstallCard`) :
  * un tap à côté suffit à l'écarter, et rien d'autre ne permettait de la
  * revoir sans effacer les données du site.
  */

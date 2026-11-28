@@ -186,7 +186,7 @@ export function LoggingPage() {
 
   return (
     <div className="space-y-4 px-4 pb-6">
-      <PageHeader subtitle={isToday ? "Aujourd'hui" : formatHumanDate(date)} title={isToday ? 'Repas' : 'Repas'} />
+      <PageHeader title="Repas" subtitle={isToday ? undefined : formatHumanDate(date)} />
 
       {/* Bouton vue semaine — en haut comme demandé, accessible toujours */}
       <button

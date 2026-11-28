@@ -24,7 +24,7 @@ import { getTemplateForDate } from '@/lib/templates';
 import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
-import { TrainingDayCard } from '@/features/dashboard/TrainingDayCard';
+import { TrainingDayCard } from './TrainingDayCard';
 import { isTrainingDeclared, trainingDaysOf } from '@/lib/trainingDay';
 
 type EditTarget = { mealId: string; index: number; item: MealItem; food: Food } | null;

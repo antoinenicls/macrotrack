@@ -17,17 +17,15 @@ function dayWord(day: string, today: string): string {
 }
 
 /**
- * Carte « Séance aujourd'hui ? » (ou « demain ? », « jeudi ? » sur un jour à venir de
- * l'onglet Repas) : on déclare la séance le jour même ou à l'avance pour son meal prep, et
+ * Carte « Séance ce jour ? » de l'onglet Repas (le jour est celui affiché au-dessus) : on déclare la séance le jour même ou à l'avance pour son meal prep, et
  * les jours du programme (Plan › Objectif) sont posés d'office. Un tap → la collation devient
  * le bloc pré-training (galettes de riz + miel + banane), le reste du menu se ré-ajuste
  * (mêmes calories et protéines). Une séance prévue se DÉPLACE sur un autre jour de la
  * semaine ou se retire (semaine chargée, déplacement). Cf. lib/trainingDay.
  *
- * Tient sur UNE ligne (icône · texte · action, centrés verticalement) pour rester visible
- * sur l'accueil sans scroll, juste sous « À faire aujourd'hui ».
+ * Tient sur UNE ligne (icône · texte · action, centrés verticalement).
  */
-export function TrainingDayCard({ date }: { date?: string }) {
+export function TrainingDayCard({ date }: { date: string }) {
   const settings = useProfileStore((s) => s.settings);
   const applyTraining = useProfileStore((s) => s.applyTraining);
   const clearTraining = useProfileStore((s) => s.clearTraining);
@@ -39,9 +37,8 @@ export function TrainingDayCard({ date }: { date?: string }) {
 
   if (!settings) return null;
   const today = todayKey();
-  const day = date ?? today;
+  const day = date;
   const active = isTrainingDeclared(settings, day, today);
-  const when = dayWord(day, today);
   const targets = active ? moveTargets(trainingDaysOf(settings, today), day, today) : [];
   const programCount = settings.trainingProgram?.length ?? 0;
 
@@ -54,13 +51,13 @@ export function TrainingDayCard({ date }: { date?: string }) {
     haptic('selection');
     const r = await applyTraining(day);
     if (r === 'full') toast(`Ton programme prévoit ${programCount} séances cette semaine : déplace-en une plutôt.`, 'info');
-    else if (r === 'added') toast(`🏋️ Séance ${when} : ta collation passe en pré-training.`, 'success');
+    else if (r === 'added') toast('🏋️ Séance ajoutée : ta collation passe en pré-training.', 'success');
   });
   const remove = () => run(async () => {
     haptic('light');
     await clearTraining(day);
     setEditOpen(false);
-    toast(`Séance ${when} retirée : collation habituelle rétablie.`, 'info');
+    toast('Séance retirée : collation habituelle rétablie.', 'info');
   });
   const move = (to: string) => run(async () => {
     haptic('selection');
@@ -79,7 +76,7 @@ export function TrainingDayCard({ date }: { date?: string }) {
           {/* Espace insécable avant « ? » : le point d'interrogation ne part jamais seul à la ligne. */}
           {/* Textes volontairement COURTS pour tenir chacun sur une ligne sans être coupés. */}
           <div className="text-sm font-semibold leading-tight">
-            {active ? 'Séance prévue' : `Séance ${when} ?`}
+            {active ? 'Séance prévue' : 'Séance ce jour ?'}
           </div>
           <div className="text-xs text-text-muted mt-0.5">
             {active ? 'Collation pré-training' : 'Galettes, miel, banane'}

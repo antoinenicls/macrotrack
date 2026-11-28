@@ -6,7 +6,6 @@ import { TodayChecklist } from './TodayChecklist';
 import { CoachCard } from './CoachCard';
 import { RecoveryCard } from './RecoveryCard';
 import { RefeedCard } from './RefeedCard';
-import { TrainingDayCard } from './TrainingDayCard';
 import { WeeklyReviewCard } from './WeeklyReviewCard';
 import { BackupReminder } from './BackupReminder';
 import { useLogStore } from '@/store/logStore';
@@ -25,7 +24,7 @@ import { carryOverFor, carrySettingsOf, planKcal, reduceTargets } from '@/lib/es
  *  - Pas de gestion manuelle ici — tu coches ce que tu as mangé dans Repas, c'est tout.
  *
  * Ordre pensé pour tenir SANS SCROLL sur un téléphone : calories + macros, « À faire
- * aujourd'hui » (pesée + menu), « Séance aujourd'hui ? ». Les rappels occasionnels
+ * aujourd'hui » (pesée + menu). La séance se règle dans Repas, jour par jour. Les rappels occasionnels
  * (sauvegarde, bilan hebdo) et le coach viennent ensuite.
  */
 export function DashboardPage() {
@@ -86,9 +85,6 @@ export function DashboardPage() {
 
       {/* Les actions du jour : pesée du matin + menu du jour (deux cartes) */}
       <TodayChecklist />
-
-      {/* Séance du jour : bascule la collation en pré-training (jours d'entraînement variables) */}
-      <TrainingDayCard />
 
       {/* Rappels occasionnels, sous l'essentiel pour ne pas le pousser hors écran */}
       <BackupReminder />

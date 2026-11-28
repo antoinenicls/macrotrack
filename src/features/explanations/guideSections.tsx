@@ -152,12 +152,12 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
         <>
           <div className="space-y-3">
             <TabRow emoji="🏠" name="Accueil">
-              Calories du jour et anneaux de macros, pesée du matin, menu du jour, séance du jour,
+              Calories du jour et anneaux de macros, pesée du matin, menu du jour,
               jour de recharge quand il est conseillé, bilan de la semaine et conseils du coach.
             </TabRow>
             <TabRow emoji="🍽️" name="Repas">
-              Ton menu du jour à cocher, la recherche d'aliments, « Estimer ce repas » pour un repas
-              non pesé, et la vue semaine avec la liste de courses.
+              Ton menu du jour à cocher, tes séances jour par jour, la recherche d'aliments,
+              « Estimer ce repas » pour un repas non pesé, et la vue semaine avec la liste de courses.
             </TabRow>
             <TabRow emoji="📈" name="Poids">
               Tes pesées (poids, et % de masse grasse en option), les courbes de tendance,
@@ -301,7 +301,7 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
       keywords: 'seance entrainement sport muscu musculation training pre-training pre workout galettes riz miel banane collation meal prep avance demain boites programme jours fixes deplacer retirer decaler',
       body: (
         <>
-          <Where>Plan → Objectif → Mon programme · Repas → un jour → « Séance ? » ou « Modifier »</Where>
+          <Where>Plan → Objectif → Mon programme · Repas → un jour → « Séance ce jour ? » ou « Modifier »</Where>
           <p>
             Règle tes jours habituels dans <B>Mon programme</B> : chaque séance est posée d'office
             jusqu'à la fin de la semaine prochaine (un point sous le jour, dans Repas). Sans

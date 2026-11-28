@@ -70,7 +70,6 @@ export function WeightPage() {
     <div className="space-y-4 px-4 pb-6">
       <PageHeader
         title="Poids"
-        hideTitle
         right={
           <Button
             size="sm"

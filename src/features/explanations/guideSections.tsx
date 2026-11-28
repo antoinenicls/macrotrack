@@ -30,11 +30,11 @@ export type GroupId = 'start' | 'daily' | 'plan' | 'calories' | 'coach' | 'phase
 /** Thèmes de l'onglet, dans l'ordre d'affichage. */
 export const GROUPS: { id: GroupId; label: string; short: string; icon: LucideIcon }[] = [
   { id: 'start',    label: 'Bien démarrer',      short: 'Démarrer',        icon: Rocket },
-  { id: 'daily',    label: 'Au quotidien',       short: 'Au quotidien',    icon: ListChecks },
-  { id: 'plan',     label: 'Ton plan et tes aliments', short: 'Plan & aliments', icon: Apple },
+  { id: 'daily',    label: 'Au quotidien',       short: 'Quotidien',       icon: ListChecks },
+  { id: 'plan',     label: 'Ton plan et tes aliments', short: 'Plan', icon: Apple },
   { id: 'calories', label: 'Comment tes calories sont calculées', short: 'Calories', icon: Flame },
   { id: 'coach',    label: 'Le coach automatique', short: 'Coach',         icon: Sparkles },
-  { id: 'phases',   label: 'Phases et sécurité', short: 'Phases & sécurité', icon: ShieldCheck },
+  { id: 'phases',   label: 'Phases et sécurité', short: 'Sécurité', icon: ShieldCheck },
   { id: 'lexique',  label: 'Lexique',            short: 'Lexique',         icon: BookMarked }
 ];
 

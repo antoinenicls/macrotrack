@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { LayoutGrid, Search, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card } from '@/components/ui';
 import type { Meal } from '@/types';
@@ -138,8 +138,10 @@ export function ExplanationsPage() {
 
         {/* Thèmes (masqués pendant une recherche : elle porte sur tout le guide) */}
         {!searching && (
-          <div role="group" aria-label="Filtrer par thème" className="flex flex-wrap gap-2">
-            {[{ id: 'all' as const, short: 'Tout', icon: null }, ...GROUPS].map((g) => {
+          // Grille 4 × 2 de tuiles égales (icône au-dessus, mot court dessous) : les 8 thèmes
+          // remplissent la largeur sans rangée bancale, quel que soit l'écran.
+          <div role="group" aria-label="Filtrer par thème" className="grid grid-cols-4 gap-2">
+            {[{ id: 'all' as const, label: 'Tous les thèmes', short: 'Tout', icon: LayoutGrid }, ...GROUPS].map((g) => {
               const active = filter === g.id;
               const Icon = g.icon;
               return (
@@ -148,13 +150,13 @@ export function ExplanationsPage() {
                   onClick={() => { if (!active) haptic('selection'); setFilter(g.id); }}
                   aria-pressed={active}
                   className={[
-                    'pressable min-h-[38px] px-3.5 rounded-pill text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors',
+                    'pressable flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-[12px] font-semibold leading-tight transition-colors',
                     active ? 'bg-brand text-white' : 'bg-white text-text-muted border border-border',
                     FOCUS_RING
                   ].join(' ')}
                 >
-                  {Icon && <Icon size={15} aria-hidden />}
-                  {g.short}
+                  <Icon size={20} aria-hidden className={active ? undefined : 'text-brand'} />
+                  <span className="text-center">{g.short}</span>
                 </button>
               );
             })}

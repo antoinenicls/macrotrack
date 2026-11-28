@@ -11,7 +11,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-11-28-ecart-recharge',
     title: 'Un écart compte comme recharge',
-    body: "Une journée loggée à ta maintenance (resto, cheat meal) vaut un jour de recharge : l'app ne t'en propose plus un autre derrière."
+    body: "Une journée loggée à ta maintenance (resto, cheat meal) vaut un jour de recharge. Un gros repas extérieur un jour où elle est due fait passer la journée en recharge, annulable."
   },
   {
     id: '2026-11-18-nouveau-look',

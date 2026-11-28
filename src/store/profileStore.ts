@@ -4,7 +4,7 @@ import { profileRepo, settingsRepo } from '@/services/repositories';
 import type { FullSettings } from '@/services/repositories/settingsRepo';
 import type { Food } from '@/types';
 import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, bmr, tdee } from '@/lib/nutrition';
-import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
+import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, lastRecharge, shouldAutoRefeed, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { smoothedCurrentKg, smoothedBodyFatPct } from '@/lib/trend';
 import { getTemplateForDate } from '@/lib/templates';
 import { addDays, dayKey, todayKey } from '@/lib/dates';
@@ -17,6 +17,28 @@ import { applyMealStructure } from '@/lib/mealStructure';
 import { injectAddonFoods } from '@/lib/addons';
 import { buildTrainingDayPlan } from '@/lib/trainingDay';
 import type { ShoppingState } from '@/lib/shoppingExtras';
+
+/**
+ * Entrées communes du jour de recharge, mêmes que RefeedCard : maintenance mesurée si dispo,
+ * sinon formule ; protéines courantes tenues constantes. `g.recommended` garde contre un
+ * refeed hors sèche ou à %MG trop haut (où il n'a pas de sens).
+ */
+async function refeedContext(profile: Profile, settings: FullSettings) {
+  const [{ useFoodsStore }, { useWeightStore }, { mealsRepo }] = await Promise.all([
+    import('./foodsStore'),
+    import('./weightStore'),
+    import('@/services/repositories')
+  ]);
+  const byId = useFoodsStore.getState().byId;
+  const weights = useWeightStore.getState().weights;
+  const meals = await mealsRepo.all();
+  const deficit = settings.deficitKcal ?? 0;
+  const est = estimateMaintenance(meals, byId, weights, MAINTENANCE_WINDOW_DAYS);
+  const maintenanceKcal = est.ok ? est.tdee : Math.round(tdee(profile));
+  const currentProteinG = profile.targetProteinG ?? proteinTargetG(profile, deficit);
+  const g = refeedGuidance(profile, maintenanceKcal, currentProteinG, deficit);
+  return { g, byId, meals, deficit, maintenanceKcal };
+}
 
 /**
  * Construit le plan hebdo appliqué : rotation curée → substitution des aliments non
@@ -192,6 +214,12 @@ interface ProfileState {
    * sèche, %MG trop haut). Cf. [[zero-manual-steps]].
    */
   applyRefeedToday: () => Promise<void>;
+  /**
+   * Après la saisie d'un repas extérieur AUJOURD'HUI : bascule la journée en recharge si elle
+   * est due et que le repas dépasse nettement le créneau prévu (cf. coach.shouldAutoRefeed).
+   * Renvoie vrai si la recharge a été appliquée (pour le signaler, annulable).
+   */
+  autoRefeedForEstimate: (overshootKcal: number) => Promise<boolean>;
   /** Annule le refeed du jour : retire le snapshot du jour et le marqueur (retour au plan de sèche). */
   clearRefeedToday: () => Promise<void>;
   /**
@@ -692,27 +720,30 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     await get().saveSettings({ ...settings, planSnapshots });
   },
 
+  async autoRefeedForEstimate(overshootKcal) {
+    const { profile, settings } = get();
+    if (!profile || !settings) return false;
+    const ctx = await refeedContext(profile, settings);
+    const today = todayKey();
+    // La journée en cours est exclue : elle contient justement le repas qu'on évalue.
+    const last = lastRecharge(
+      ctx.meals.filter((m) => m.date < today), ctx.byId, ctx.maintenanceKcal, ctx.deficit, settings.lastRefeedDate
+    );
+    const due = shouldAutoRefeed({
+      overshootKcal, deficitKcal: ctx.deficit, level: ctx.g.level, recommended: ctx.g.recommended,
+      appliedToday: settings.lastRefeedDate === today, last
+    });
+    if (!due) return false;
+    await get().applyRefeedToday();
+    return get().settings?.lastRefeedDate === today;
+  },
+
   async applyRefeedToday() {
     const { profile, settings } = get();
     if (!profile || !settings) return;
-    const [{ useFoodsStore }, { useWeightStore }, { mealsRepo }] = await Promise.all([
-      import('./foodsStore'),
-      import('./weightStore'),
-      import('@/services/repositories')
-    ]);
-    const fs = useFoodsStore.getState();
-    const weights = useWeightStore.getState().weights;
-    const meals = await mealsRepo.all();
-
-    // Mêmes entrées que RefeedCard : maintenance mesurée si dispo, sinon formule ; protéines
-    // courantes tenues constantes. Le garde `recommended` évite d'appliquer un refeed hors
-    // sèche ou à %MG trop haut (où il n'a pas de sens).
-    const deficit = settings.deficitKcal ?? 0;
-    const est = estimateMaintenance(meals, fs.byId, weights, MAINTENANCE_WINDOW_DAYS);
-    const maintenanceKcal = est.ok ? est.tdee : Math.round(tdee(profile));
-    const currentProteinG = profile.targetProteinG ?? proteinTargetG(profile, deficit);
-    const g = refeedGuidance(profile, maintenanceKcal, currentProteinG, deficit);
+    const { g, byId } = await refeedContext(profile, settings);
     if (!g.recommended || !g.macros) return;
+    const fs = { byId };
 
     const today = todayKey();
     // Re-scale le plan effectif d'aujourd'hui (mêmes aliments, snapshot ou template) sur les

@@ -957,7 +957,10 @@ Glucides  = ${c.refeed.macros.carbs} g${c.refeed.carbsPerKg ? ` (${c.refeed.carb
               <Callout title="Et un écart ?">
                 <p>
                   Une journée loggée à ta maintenance (resto, cheat meal) compte comme recharge : la
-                  carte ne t'en propose pas d'autre avant la prochaine échéance. Pour qu'elle en vaille
+                  carte ne t'en propose pas d'autre avant la prochaine échéance. Si une recharge est due
+                  et que tu logges un repas extérieur bien plus gros que prévu, la journée passe en
+                  recharge toute seule (annulable) : le reste du menu se cale sur la maintenance au lieu
+                  de rogner tes autres repas. Pour qu'elle en vaille
                   vraiment une, garde les protéines, vise plutôt les glucides (pâtes, sushi, pizza)
                   que le gras, et allège les autres repas pour ne pas dépasser la maintenance.
                 </p>

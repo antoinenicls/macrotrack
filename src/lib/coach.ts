@@ -802,6 +802,27 @@ export function lastRecharge(
   return null;
 }
 
+/**
+ * Un repas extérieur saisi aujourd'hui doit-il faire basculer la journée en recharge ?
+ * Oui quand : un refeed est recommandé (sèche, %MG pas trop haut), aucun n'est déjà appliqué
+ * aujourd'hui, la recharge est DUE (aucune sur la période de couverture, `last` calculé
+ * SANS la journée en cours), et le repas dépasse ce qui était prévu sur son créneau d'au
+ * moins la moitié du déficit. Sans ça, le reste de la journée serait recalé sur la cible de
+ * sèche (dîner rogné, surplus reporté sur les jours suivants) alors qu'elle sert de recharge.
+ */
+export function shouldAutoRefeed(p: {
+  overshootKcal: number;
+  deficitKcal: number;
+  level: RateLevel;
+  recommended: boolean;
+  appliedToday: boolean;
+  last: LastRecharge | null;
+}): boolean {
+  if (!p.recommended || p.appliedToday || p.deficitKcal <= 0) return false;
+  if (p.last && p.last.daysAgo < REFEED_COVER_DAYS[p.level]) return false;
+  return p.overshootKcal >= p.deficitKcal / 2;
+}
+
 /* =========================================================================
  *  Bilan hebdomadaire : un point « comme un coach » 1×/semaine. Pur, sans I/O.
  *  Récapitule tendance, maintenance mesurée, assiduité de logging et objectif —

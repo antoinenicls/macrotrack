@@ -43,6 +43,8 @@ export function LoggingPage() {
   const settings = useProfileStore((s) => s.settings);
   const profile = useProfileStore((s) => s.profile);
   const setEstimateSurplus = useProfileStore((s) => s.setEstimateSurplus);
+  const autoRefeedForEstimate = useProfileStore((s) => s.autoRefeedForEstimate);
+  const clearRefeedToday = useProfileStore((s) => s.clearRefeedToday);
   const byId = useFoodsStore((s) => s.byId);
   const foodsLen = useFoodsStore((s) => s.foods.length);
   const toast = useUIStore((s) => s.toast);
@@ -132,13 +134,23 @@ export function LoggingPage() {
     const estimate = { ...picked, rebalanceSlots: eatOutCurrent?.rebalanceSlots ?? pendingSlots(dayPlan, meals, eatOutSlot) };
     if (eatOutEdit) {
       await updateItem(eatOutEdit.mealId, eatOutEdit.index, { foodId: EATEN_OUT_FOOD_ID, grams: 0, cooked: false, estimate });
-      toast('Repas extérieur modifié', 'success');
     } else {
       await addEstimatedMeal(eatOutSlot, estimate);
-      toast('Repas extérieur ajouté', 'success');
     }
     setEatOutOpen(false);
     setEatOutEdit(null);
+    const done = eatOutEdit ? 'Repas extérieur modifié' : 'Repas extérieur ajouté';
+    // Gros écart un jour où la recharge est due : la journée devient la recharge, et le reste
+    // se recale sur la maintenance au lieu de rogner le dîner et de reporter le surplus.
+    const overshoot = picked.kcal - planKcal(dayPlan.filter((m) => m.slot === eatOutSlot), byId);
+    if (isToday && await autoRefeedForEstimate(overshoot)) {
+      toast(`${done} · journée passée en recharge`, 'success', {
+        action: { label: 'Annuler', onPress: () => { void clearRefeedToday(); } },
+        durationMs: 6000
+      });
+    } else {
+      toast(done, 'success');
+    }
   };
 
   // Totaux de la journée affichée (loggé)

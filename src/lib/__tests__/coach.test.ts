@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estimateMaintenance, computeAdaptiveTarget, buildWeeklyReview, dietBreakStatus, miniCutStatus, refeedGuidance, lastRecharge, recoveryStatus, referenceTdeeForDrop, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
+import { estimateMaintenance, computeAdaptiveTarget, buildWeeklyReview, dietBreakStatus, miniCutStatus, refeedGuidance, lastRecharge, shouldAutoRefeed, recoveryStatus, referenceTdeeForDrop, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { tdee, bmr, minSafeKcal, muscleSafeFloorKcal, recommendedGainRange } from '@/lib/nutrition';
 import { ACTIVITY_FACTORS } from '@/types';
 import { dayKey, subDays } from '@/lib/dates';
@@ -572,6 +572,36 @@ describe('lastRecharge — un écart à ~maintenance compte comme recharge', () 
   it('renvoie la PLUS récente', () => {
     const meals = [mealKcal(5, 3000), mealKcal(1, 2800)];
     expect(lastRecharge(meals, foodById, 2700, 500, undefined)?.daysAgo).toBe(1);
+  });
+});
+
+describe('shouldAutoRefeed — un gros repas extérieur bascule la journée en recharge', () => {
+  const base = { overshootKcal: 600, deficitKcal: 500, level: 'moderate' as const, recommended: true, appliedToday: false, last: null };
+
+  it('recharge due + gros dépassement → oui', () => {
+    expect(shouldAutoRefeed(base)).toBe(true);
+  });
+
+  it('dépassement modeste (< moitié du déficit) → non', () => {
+    expect(shouldAutoRefeed({ ...base, overshootKcal: 200 })).toBe(false);
+  });
+
+  it('recharge récente (dans la couverture) → non', () => {
+    expect(shouldAutoRefeed({ ...base, last: { date: 'x', daysAgo: 3, source: 'logged' } })).toBe(false);
+  });
+
+  it('recharge ancienne (au-delà de la couverture) → oui', () => {
+    expect(shouldAutoRefeed({ ...base, last: { date: 'x', daysAgo: 8, source: 'applied' } })).toBe(true);
+  });
+
+  it('%MG bas : couverture de 3 j seulement', () => {
+    expect(shouldAutoRefeed({ ...base, level: 'low', last: { date: 'x', daysAgo: 3, source: 'logged' } })).toBe(true);
+  });
+
+  it('déjà appliquée aujourd’hui, non recommandée ou hors sèche → non', () => {
+    expect(shouldAutoRefeed({ ...base, appliedToday: true })).toBe(false);
+    expect(shouldAutoRefeed({ ...base, recommended: false })).toBe(false);
+    expect(shouldAutoRefeed({ ...base, deficitKcal: 0 })).toBe(false);
   });
 });
 

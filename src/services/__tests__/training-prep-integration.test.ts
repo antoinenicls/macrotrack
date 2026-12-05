@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import type { PlanTemplateMeal } from '@/types';
@@ -13,6 +13,7 @@ beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
   vi.resetModules();
 });
+afterEach(() => { vi.useRealTimers(); });
 
 async function boot() {
   const { ensureSeeded } = await import('@/services/seed');
@@ -88,5 +89,30 @@ describe('programme + meal prep', () => {
     expect(s.prepDays?.[a]).toBeUndefined();
     expect(s.trainingDays?.[a]?.auto).toBe(true);
     expect(hasBlock(s.planSnapshots?.[a])).toBe(true);
+  });
+
+  it('semaine pleine le samedi : une séance passée non faite se ramène sur le week-end', async () => {
+    // Lundi 30/11/2026 : programme du lundi au vendredi, posé d'office.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T09:00:00'));
+    const store = await boot();
+    await store.getState().setTrainingProgram([1, 2, 3, 4, 5]);
+    expect(Object.keys(store.getState().settings!.trainingDays ?? {})).toContain('2026-12-04');
+
+    // Samedi : la semaine est pleine, mais la séance de mardi n'a pas eu lieu.
+    vi.setSystemTime(new Date('2026-12-05T09:00:00'));
+    const sat = '2026-12-05';
+    expect(await store.getState().applyTraining(sat)).toBe('full');
+    await store.getState().moveTraining('2026-12-01', sat, false);
+    let s = store.getState().settings!;
+    expect(s.trainingDays?.[sat]).toBeDefined();
+    expect(s.trainingDays?.['2026-12-01']).toBeUndefined();
+    expect(hasBlock(s.planSnapshots?.[sat])).toBe(true);
+    // Les autres séances passées restent comptées, et mardi n'est pas reposé d'office.
+    expect(Object.keys(s.trainingDays ?? {}).filter((d) => d < sat).sort()).toEqual(['2026-11-30', '2026-12-02', '2026-12-03', '2026-12-04']);
+    await store.getState().syncProgramSessions();
+    s = store.getState().settings!;
+    expect(s.trainingDays?.['2026-12-01']).toBeUndefined();
+    expect(await store.getState().applyTraining('2026-12-06')).toBe('full');
   });
 });

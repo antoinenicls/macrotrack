@@ -6,7 +6,7 @@ import { fr } from 'date-fns/locale';
 import { useProfileStore } from '@/store/profileStore';
 import { useUIStore } from '@/store/uiStore';
 import { todayKey, parseDayKey, addDays, dayKey } from '@/lib/dates';
-import { isTrainingDeclared, moveTargets, trainingDaysOf } from '@/lib/trainingDay';
+import { isTrainingDeclared, moveTargets, trainingDaysOf, weekDates } from '@/lib/trainingDay';
 import { haptic } from '@/lib/haptic';
 
 /** « aujourd'hui », « demain », sinon le nom du jour (la bande de jours couvre 2 semaines). */
@@ -23,6 +23,10 @@ function dayWord(day: string, today: string): string {
  * (mêmes calories et protéines). Une séance prévue se DÉPLACE sur un autre jour de la
  * semaine ou se retire (semaine chargée, déplacement). Cf. lib/trainingDay.
  *
+ * Semaine pleine (plafond du programme) : « Oui » propose de RAMENER ici une autre séance de
+ * la semaine, y compris une déjà passée qui n'a pas eu lieu (sinon on reste bloqué le
+ * week-end, les jours passés n'ayant plus de carte).
+ *
  * Tient sur UNE ligne (icône · texte · action, centrés verticalement).
  */
 export function TrainingDayCard({ date }: { date: string }) {
@@ -33,13 +37,17 @@ export function TrainingDayCard({ date }: { date: string }) {
   const toast = useUIStore((s) => s.toast);
   const [busy, setBusy] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [fullOpen, setFullOpen] = useState(false);
   const [keepBoxes, setKeepBoxes] = useState(false);
 
   if (!settings) return null;
   const today = todayKey();
   const day = date;
   const active = isTrainingDeclared(settings, day, today);
-  const targets = active ? moveTargets(trainingDaysOf(settings, today), day, today) : [];
+  const weekDays = trainingDaysOf(settings, today);
+  const targets = active ? moveTargets(weekDays, day, today) : [];
+  // Semaine pleine : les autres séances de la semaine, passées comprises, à ramener ici.
+  const sources = active ? [] : weekDates(day).filter((d) => d !== day && weekDays[d]);
   const programCount = settings.trainingProgram?.length ?? 0;
   // Meal prep fait ce jour : les boîtes ne bougent jamais (le choix ne se pose pas).
   const prepped = !!settings.prepDays?.[day];
@@ -52,7 +60,7 @@ export function TrainingDayCard({ date }: { date: string }) {
   const add = () => run(async () => {
     haptic('selection');
     const r = await applyTraining(day);
-    if (r === 'full') toast(`Ton programme prévoit ${programCount} séances cette semaine : déplace-en une plutôt.`, 'info');
+    if (r === 'full') { setKeepBoxes(false); setFullOpen(true); }
     else if (r === 'added') toast('🏋️ Séance ajoutée : ta collation passe en pré-training.', 'success');
   });
   const remove = () => run(async () => {
@@ -67,6 +75,35 @@ export function TrainingDayCard({ date }: { date: string }) {
     setEditOpen(false);
     toast(`Séance déplacée ${dayWord(to, today) === 'demain' ? 'à demain' : `au ${format(parseDayKey(to), 'EEEE d', { locale: fr })}`}.`, 'success');
   });
+  const bringHere = (from: string) => run(async () => {
+    haptic('selection');
+    await moveTraining(from, day, keepBoxes);
+    setFullOpen(false);
+    toast(`🏋️ Séance ramenée ${dayWord(day, today) === 'aujourd’hui' ? 'à aujourd’hui' : dayWord(day, today) === 'demain' ? 'à demain' : `au ${format(parseDayKey(day), 'EEEE d', { locale: fr })}`}.`, 'success');
+  });
+
+  const keepBoxesRow = (
+    <ToggleRow
+      label="Repas déjà cuisinés"
+      description={keepBoxes
+        ? 'Tes boîtes ne bougent pas : seule la collation pré-training change de jour.'
+        : 'Les quantités des deux jours se recalculent pour la séance.'}
+      checked={keepBoxes}
+      onToggle={() => { haptic('selection'); setKeepBoxes((k) => !k); }}
+    />
+  );
+  const dayButton = (d: string, onPick: (d: string) => void) => (
+    <button
+      key={d}
+      type="button"
+      disabled={busy}
+      onClick={() => onPick(d)}
+      className="pressable flex min-h-[56px] flex-col items-center justify-center rounded-2xl border border-border bg-white disabled:opacity-40"
+    >
+      <span className="text-[11px] font-medium uppercase text-text-muted">{format(parseDayKey(d), 'EEE', { locale: fr }).slice(0, 3)}</span>
+      <span className="text-base font-bold leading-tight">{format(parseDayKey(d), 'd')}</span>
+    </button>
+  );
 
   return (
     <Card className="!p-4" style={active ? { backgroundColor: '#F0F7FF', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
@@ -116,30 +153,10 @@ export function TrainingDayCard({ date }: { date: string }) {
                 Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.
               </p>
             )}
-            {targets.length > 0 && !prepped && (
-              <ToggleRow
-                label="Repas déjà cuisinés"
-                description={keepBoxes
-                  ? 'Tes boîtes ne bougent pas : seule la collation pré-training change de jour.'
-                  : 'Les quantités des deux jours se recalculent pour la séance.'}
-                checked={keepBoxes}
-                onToggle={() => { haptic('selection'); setKeepBoxes((k) => !k); }}
-              />
-            )}
+            {targets.length > 0 && !prepped && keepBoxesRow}
             {targets.length > 0 ? (
               <div className="grid grid-cols-4 gap-2">
-                {targets.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void move(d)}
-                    className="pressable flex min-h-[56px] flex-col items-center justify-center rounded-2xl border border-border bg-white disabled:opacity-40"
-                  >
-                    <span className="text-[11px] font-medium uppercase text-text-muted">{format(parseDayKey(d), 'EEE', { locale: fr }).slice(0, 3)}</span>
-                    <span className="text-base font-bold leading-tight">{format(parseDayKey(d), 'd')}</span>
-                  </button>
-                ))}
+                {targets.map((d) => dayButton(d, (to) => void move(to)))}
               </div>
             ) : (
               <p className="text-[13px] text-text-muted">Aucun autre jour libre cette semaine.</p>
@@ -149,6 +166,23 @@ export function TrainingDayCard({ date }: { date: string }) {
             Retirer cette séance
           </Button>
         </div>
+      </Sheet>
+
+      <Sheet open={fullOpen} onClose={() => setFullOpen(false)} title="Semaine complète">
+        <section className="space-y-3 pb-2">
+          <p className="text-[13px] text-text-muted leading-snug">
+            Tes {programCount} séances sont posées. Ramène ici celle que tu n’as pas faite ou que tu décales :
+          </p>
+          {prepped && (
+            <p className="rounded-xl bg-alt px-3.5 py-3 text-[13px] text-text-muted leading-snug">
+              Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.
+            </p>
+          )}
+          {!prepped && keepBoxesRow}
+          <div className="grid grid-cols-4 gap-2">
+            {sources.map((d) => dayButton(d, (from) => void bringHere(from)))}
+          </div>
+        </section>
       </Sheet>
     </Card>
   );

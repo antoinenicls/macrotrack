@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-seance-ratee',
+    title: 'Une séance sautée se rattrape',
+    body: "Semaine pleine ? Touche « Oui » sur un jour libre et ramène-y une autre séance, même passée si elle n'a pas eu lieu : le menu se recalcule."
+  },
+  {
     id: '2026-11-28-meal-prep',
     title: 'Coche ton meal prep',
     body: "Dans Repas ou la vue semaine, coche les jours cuisinés : leurs quantités sont bloquées, une séance déplacée ne change que la collation, et la liste de courses les retire."

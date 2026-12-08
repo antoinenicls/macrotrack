@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-courses-plan',
+    title: 'Liste de courses : rien que ton plan',
+    body: "Plus d'aliments mangés hors plan ni de galettes ajoutées d'office. Sans programme ? Indique tes séances dans « Séances prévues »."
+  },
+  {
     id: '2026-12-08-theme-sombre',
     title: 'Thème sombre',
     body: 'MacroTrack suit maintenant le mode sombre de ton téléphone. Pour forcer le clair ou le sombre : Plan › Réglages › Apparence.',

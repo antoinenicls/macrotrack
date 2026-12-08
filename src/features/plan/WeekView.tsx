@@ -24,7 +24,8 @@ import { uid } from '@/lib/id';
 import { useUIStore } from '@/store/uiStore';
 import { ShoppingAddBar } from './ShoppingAddBar';
 import { toBuyGrams, isFullyStocked } from '@/lib/pantry';
-import { isTrainingDay, pendingTrainingItems, DEFAULT_SESSIONS_PER_WEEK } from '@/lib/trainingDay';
+import { isTrainingDay, pendingTrainingItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK } from '@/lib/trainingDay';
+import { isExcluded } from '@/lib/diet';
 import { isDiscrete } from '@/lib/portions';
 import { sanitizeSkips, toggleSkip, isRestock, sessionsLeftInRange } from '@/lib/shoppingRange';
 
@@ -397,16 +398,25 @@ export function WeekView({ open, onClose }: Props) {
   // Séances de la semaine : celles déjà présentes dans un jour (faites ou déclarées) sont
   // comptées par leurs aliments ; les autres sont ajoutées à la liste (bloc pré-training).
   const sessionsPerWeek = settings?.trainingSessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK;
-  // Jours comptés dans la liste : toute la semaine, ou seulement ceux qui restent (aujourd'hui
-  // compté en entier sur le plan type, même déjà entamé).
+  // Aliments exclus du profil (allergie, végan…) : jamais ajoutés par le bloc séance.
+  const excludedTags = settings?.excludedTags;
+  const isBlocked = useMemo(
+    () => (foodId: string) => isExcluded(byId(foodId), excludedTags),
+    [byId, excludedTags]
+  );
+  // La liste compte le PLAN de chaque jour, jamais le log (cf. shoppingDayMeals) : un
+  // aliment mangé hors plan n'y entre pas, et un jour entamé compte en entier.
+  const shopDays = useMemo(
+    () => days.map((d) => ({ date: d.date, meals: shoppingDayMeals(d.plannedMeals, d.source === 'logged' ? d.meals : [], isBlocked) })),
+    [days, isBlocked]
+  );
+  // Jours comptés dans la liste : toute la semaine, ou seulement ceux qui restent.
   // Jours au meal prep fait : déjà achetés et cuisinés, ils sortent de la liste.
   const prepDays = settings?.prepDays;
   const isPrepped = (d: string) => !!prepDays?.[d];
   const rangeDays = useMemo(
-    () => days
-      .filter((d) => !skips.has(d.date) && !prepDays?.[d.date])
-      .map((d) => (restock && d.date === today ? { ...d, meals: d.plannedMeals } : d)),
-    [days, skips, restock, today, prepDays]
+    () => shopDays.filter((d) => !skips.has(d.date) && !prepDays?.[d.date]),
+    [shopDays, skips, prepDays]
   );
   // Programme réglé : chaque séance est déjà posée dans son jour (bloc compris), rien à ajouter.
   const hasProgram = (settings?.trainingProgram?.length ?? 0) > 0;
@@ -414,9 +424,9 @@ export function WeekView({ open, onClose }: Props) {
   const sessionsLeft = useMemo(() => {
     if (hasProgram) return 0;
     const inRange = rangeDays.filter((d) => isTrainingDay(d.meals)).length;
-    const outside = days.filter((d) => (skips.has(d.date) || prepDays?.[d.date]) && isTrainingDay(d.meals)).length;
+    const outside = shopDays.filter((d) => (skips.has(d.date) || prepDays?.[d.date]) && isTrainingDay(d.meals)).length;
     return sessionsLeftInRange(sessionsPerWeek, outside, inRange, rangeDays.length);
-  }, [days, rangeDays, skips, sessionsPerWeek, hasProgram, prepDays]);
+  }, [shopDays, rangeDays, skips, sessionsPerWeek, hasProgram, prepDays]);
   const setSessionsPerWeek = (n: number) => {
     if (!settings) return;
     haptic('selection');
@@ -443,11 +453,11 @@ export function WeekView({ open, onClose }: Props) {
       const seenToday = new Set<string>();
       for (const meal of day.meals) for (const it of meal.items) add(it, seenToday, 1);
     }
-    const extra = pendingTrainingItems(sessionsLeft, 0);
+    const extra = pendingTrainingItems(sessionsLeft, 0, isBlocked);
     const seenExtra = new Set<string>();
     for (const it of extra) add(it, seenExtra, sessionsLeft);
     return Array.from(map.values());
-  }, [rangeDays, byId, sessionsLeft]);
+  }, [rangeDays, byId, sessionsLeft, isBlocked]);
 
   // Regroupe la liste de courses par rayon (ordre de parcours en magasin). Les articles
   // ajoutés à la main ne concernent que la semaine de courses (pas l'aperçu d'après).

@@ -157,8 +157,12 @@ export function withSlotFrom(plan: PlanTemplateMeal[], source: PlanTemplateMeal[
   return repl ? [...rest, { slot, items: repl.items.map((it) => ({ ...it })) }] : rest;
 }
 
-/** Séances par semaine supposées tant que l'utilisateur ne l'a pas réglé (liste de courses). */
-export const DEFAULT_SESSIONS_PER_WEEK = 3;
+/**
+ * Séances par semaine supposées tant que l'utilisateur ne l'a pas réglé (liste de courses).
+ * Zéro : la liste ne doit contenir que le plan. Supposer des séances y faisait entrer
+ * galettes / miel / banane chez des gens qui ne s'entraînent pas ou n'en mangent jamais.
+ */
+export const DEFAULT_SESSIONS_PER_WEEK = 0;
 
 /** Une journée (plan ou log) est une journée de séance si elle contient le bloc pré-training. */
 export function isTrainingDay(meals: Array<{ items: Array<{ foodId: string }> }>): boolean {
@@ -171,10 +175,38 @@ export function isTrainingDay(meals: Array<{ items: Array<{ foodId: string }> }>
  * même, les jours à venir n'en contiennent pas encore : on ajoute le bloc pour les séances
  * de la semaine qui ne figurent pas déjà dans un jour (déjà faites ou déclarées).
  */
-export function pendingTrainingItems(sessionsPerWeek: number, sessionsAlreadyCounted: number): PlanTemplateMeal['items'] {
+export function pendingTrainingItems(
+  sessionsPerWeek: number,
+  sessionsAlreadyCounted: number,
+  isBlocked?: (foodId: string) => boolean
+): PlanTemplateMeal['items'] {
   const left = Math.max(0, Math.round(sessionsPerWeek) - sessionsAlreadyCounted);
   if (left === 0) return [];
-  return PRE_WORKOUT_ITEMS.map((it) => ({ ...it, grams: it.grams * left }));
+  return PRE_WORKOUT_ITEMS
+    .filter((it) => !(isBlocked?.(it.foodId) ?? false))
+    .map((it) => ({ ...it, grams: it.grams * left }));
+}
+
+/**
+ * Repas d'un jour pour la liste de courses : toujours son PLAN (template ou plan figé),
+ * jamais ce qui a été loggé. Un aliment mangé hors plan (resto, snack acheté à part)
+ * n'a rien à faire sur la liste, et un jour entamé compte en entier.
+ *
+ * Seule exception : une séance faite ce jour-là (bloc pré-training dans le log) dont le
+ * plan n'a plus trace (plan figé d'un jour passé effacé). Le bloc est alors ajouté pour
+ * que la séance compte : sinon la liste la croirait encore à faire et l'ajouterait en trop.
+ */
+export function shoppingDayMeals(
+  planned: PlanTemplateMeal[],
+  logged: Array<{ items: Array<{ foodId: string }> }>,
+  isBlocked?: (foodId: string) => boolean
+): PlanTemplateMeal[] {
+  if (!isTrainingDay(logged) || isTrainingDay(planned)) return planned;
+  const block = PRE_WORKOUT_ITEMS.filter((it) => !(isBlocked?.(it.foodId) ?? false)).map((it) => ({ ...it }));
+  const hasCollation = planned.some((m) => m.slot === 'collation');
+  return hasCollation
+    ? planned.map((m) => (m.slot === 'collation' ? { slot: m.slot, items: [...m.items, ...block] } : m))
+    : [...planned, { slot: 'collation' as const, items: block }];
 }
 
 /** Totaux kcal / protéines / lipides d'une liste d'items. */

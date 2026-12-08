@@ -24,8 +24,8 @@ export function toggleSkip(skips: Set<string>, day: string, weekDates: string[])
 }
 
 /**
- * Courses de réassort : un jour passé (ou aujourd'hui) est retiré. Aujourd'hui, s'il est
- * gardé, compte alors en entier sur le plan type, même déjà entamé.
+ * Courses de réassort : un jour passé (ou aujourd'hui) est retiré. Les coches sont alors
+ * gardées à part (ce qu'on a pris lundi est à racheter).
  */
 export function isRestock(skips: Set<string>, today: string): boolean {
   for (const d of skips) if (d <= today) return true;

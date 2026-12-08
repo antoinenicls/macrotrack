@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, trainingDaysOf, isTrainingDeclared, isoWeekday, weekStartKey, canAddSession, moveTargets, programDatesToSchedule, programHorizonEnd, withSlotFrom } from '../trainingDay';
+import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK, trainingDaysOf, isTrainingDeclared, isoWeekday, weekStartKey, canAddSession, moveTargets, programDatesToSchedule, programHorizonEnd, withSlotFrom } from '../trainingDay';
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
 import type { Food, PlanTemplateMeal } from '@/types';
@@ -81,6 +81,60 @@ describe('liste de courses : séances à prévoir', () => {
     expect(pendingTrainingItems(3, 3)).toEqual([]);
     expect(pendingTrainingItems(2, 4)).toEqual([]);
     expect(pendingTrainingItems(0, 0)).toEqual([]);
+  });
+
+  it('aucune séance supposée tant que rien n’est réglé', () => {
+    expect(DEFAULT_SESSIONS_PER_WEEK).toBe(0);
+    expect(pendingTrainingItems(DEFAULT_SESSIONS_PER_WEEK, 0)).toEqual([]);
+  });
+
+  it('n’ajoute jamais un aliment exclu du profil', () => {
+    const items = pendingTrainingItems(2, 0, (id) => id === 'miel-fleurs');
+    expect(items.map((it) => it.foodId)).toEqual(['galettes-riz-complet', 'banane']);
+  });
+});
+
+describe('shoppingDayMeals — la liste compte le plan, pas le log', () => {
+  const plan: PlanTemplateMeal[] = [
+    { slot: 'dejeuner', items: [{ foodId: 'riz-basmati', grams: 80, cooked: false }] },
+    { slot: 'collation', items: [{ foodId: 'skyr', grams: 150, cooked: false }] }
+  ];
+
+  it('ignore un aliment mangé hors plan', () => {
+    const logged = [{ items: [{ foodId: 'pizza-surgelee' }, { foodId: 'riz-basmati' }] }];
+    expect(shoppingDayMeals(plan, logged)).toBe(plan);
+  });
+
+  it('compte un jour entamé en entier (plan complet, pas seulement le loggé)', () => {
+    const logged = [{ items: [{ foodId: 'riz-basmati' }] }];
+    expect(all(shoppingDayMeals(plan, logged))).toHaveLength(2);
+  });
+
+  it('jour sans log : le plan tel quel', () => {
+    expect(shoppingDayMeals(plan, [])).toBe(plan);
+  });
+
+  it('séance faite mais absente du plan : le bloc est ajouté dans la collation', () => {
+    const logged = [{ items: PRE_WORKOUT_ITEMS }];
+    const day = shoppingDayMeals(plan, logged);
+    expect(isTrainingDay(day)).toBe(true);
+    expect(collation(day).map((it) => it.foodId)).toEqual(['skyr', ...PRE_WORKOUT_ITEMS.map((it) => it.foodId)]);
+    expect(plan[1].items).toHaveLength(1); // plan d'origine intact
+  });
+
+  it('séance faite, sans collation au plan : une collation est créée', () => {
+    const day = shoppingDayMeals([plan[0]], [{ items: PRE_WORKOUT_ITEMS }]);
+    expect(collation(day)).toHaveLength(PRE_WORKOUT_ITEMS.length);
+  });
+
+  it('séance déjà dans le plan : rien en double', () => {
+    const training = buildTrainingDayPlan(SEED_WEEKLY_ROTATION['1'], byId);
+    expect(shoppingDayMeals(training, [{ items: PRE_WORKOUT_ITEMS }])).toBe(training);
+  });
+
+  it('bloc ajouté sans les aliments exclus', () => {
+    const day = shoppingDayMeals(plan, [{ items: PRE_WORKOUT_ITEMS }], (id) => id === 'miel-fleurs');
+    expect(all(day).some((it) => it.foodId === 'miel-fleurs')).toBe(false);
   });
 });
 

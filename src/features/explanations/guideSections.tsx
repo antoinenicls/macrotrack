@@ -16,7 +16,6 @@ import {
 } from '@/lib/coach';
 import { adjustmentHint, RATE_TOLERANCE, trendStats, smoothedCurrentKg } from '@/lib/trend';
 import { carrySettingsOf } from '@/lib/estimateRebalance';
-import { DEFAULT_SESSIONS_PER_WEEK } from '@/lib/trainingDay';
 import { fmtKcal, fmtDelta, fmtKg } from '@/lib/format';
 import { GoalSimulator } from './GoalSimulator';
 import { B, Bullets, Callout, Formula, Note, OptionRow, Steps, TabRow, Term, Where } from './guideUi';
@@ -325,8 +324,8 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
           </Callout>
           <Note>
             Cumulable avec un jour de recharge. Une séance déclarée ou retouchée à la main garde
-            les quantités du moment, celles de tes boîtes. Sans programme, la liste de courses
-            prévoit « Séances prévues » (par défaut {DEFAULT_SESSIONS_PER_WEEK} par semaine).
+            les quantités du moment, celles de tes boîtes. Sans programme, indique tes séances dans
+            « Séances prévues » de la liste de courses pour y ajouter leur collation.
           </Note>
         </>
       )

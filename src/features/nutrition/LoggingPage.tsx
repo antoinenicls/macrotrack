@@ -200,7 +200,7 @@ export function LoggingPage() {
       {/* Bouton vue semaine — en haut comme demandé, accessible toujours */}
       <button
         onClick={() => setWeekOpen(true)}
-        className="w-full flex items-center gap-3 bg-white rounded-card border border-border p-3 tap"
+        className="w-full flex items-center gap-3 bg-surface rounded-card border border-border p-3 tap"
       >
         <div className="rounded-xl bg-brand/15 text-brand p-2">
           <CalendarRange size={18} />
@@ -266,7 +266,7 @@ export function LoggingPage() {
         ) : (
           <button
             onClick={() => setEditMode(true)}
-            className="w-full flex items-center justify-center gap-2 rounded-card border border-dashed border-black/15 py-3 text-sm font-semibold text-text-muted tap"
+            className="w-full flex items-center justify-center gap-2 rounded-card border border-dashed border-text/15 py-3 text-sm font-semibold text-text-muted tap"
           >
             <Lock size={15} /> Voulez-vous faire une modification ?
           </button>

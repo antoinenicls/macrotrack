@@ -6,7 +6,7 @@ import { formatShortDate } from '@/lib/dates';
 /** Couleurs des séries — exportées pour que les légendes restent synchro. */
 export const TREND_CHART_COLORS = {
   raw: 'rgb(229 100 92)',  // corail — mesure brute (bruit hydrique)
-  avg: 'rgb(0 96 223)'    // #0060DF — tendance lissée : le signal, donc la couleur de marque
+  avg: 'rgb(var(--c-brand-ink))'    // #0060DF (plus clair en sombre) — tendance lissée : le signal, donc la couleur de marque
 };
 
 interface Props {
@@ -31,7 +31,7 @@ interface Props {
   syncId?: string;
 }
 
-const MUTED = 'rgb(109 116 136)';
+const MUTED = 'rgb(var(--c-text-muted))';
 /** Pas « ronds » possibles pour l'axe Y, du plus fin au plus large. */
 const NICE_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10];
 /** Nombre de graduations visées sur l'axe Y (4 à 5 lignes : lisible sans encombrer). */
@@ -80,8 +80,8 @@ export function TrendChart({
   avgLabel = 'Tendance',
   syncId
 }: Props) {
-  const surface = 'rgb(255 255 255)';
-  const border = 'rgb(228 224 213)';
+  const surface = 'rgb(var(--c-surface))';
+  const border = 'rgb(var(--c-border))';
 
   const y = useMemo(() => {
     const values = data.flatMap((p) => [p.raw, p.avg]).filter((v): v is number => v != null);
@@ -95,7 +95,7 @@ export function TrendChart({
     <div className="w-full h-56">
       <ResponsiveContainer>
         <LineChart data={data} syncId={syncId} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke="rgba(21, 25, 44, 0.06)" vertical={false} />
+          <CartesianGrid stroke="rgb(var(--c-track) / var(--track-alpha))" vertical={false} />
           <XAxis
             dataKey="date"
             ticks={dates}

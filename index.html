@@ -6,10 +6,29 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1" />
     <meta name="theme-color" content="#F2F2F7" />
-    <!-- CRITIQUE : force iOS Safari à utiliser le rendu CLAIR, sinon
-         WebKit applique des styles dark par défaut quand l'iPhone est en mode sombre. -->
-    <meta name="color-scheme" content="light only" />
-    <meta name="supported-color-schemes" content="light" />
+    <!-- Clair et sombre : la feuille de style fixe color-scheme selon le theme choisi
+         (:root / :root.dark), WebKit n'applique donc pas ses styles sombres par defaut
+         a un ecran clair. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+
+    <!-- Theme sombre pose AVANT le premier affichage, sinon l'ecran flashe en
+         blanc a l'ouverture. Meme logique que src/lib/theme.ts, qui prend le
+         relais ensuite (meme cle : « macrotrack-theme »). -->
+    <script>
+      (function () {
+        var pref = 'system';
+        try {
+          var t = localStorage.getItem('macrotrack-theme');
+          if (t === 'light' || t === 'dark') pref = t;
+        } catch (e) {}
+        var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
+        }
+      })();
+    </script>
 
     <!-- iOS PWA -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,8 +49,9 @@
 
     <!-- Fond inline : lisible même avant le chargement du CSS. -->
     <style>
-      :root, html, body { color-scheme: light only; }
+      :root, html, body { color-scheme: light; }
       html, body { background-color: #F2F2F7; color: #1D1D1F; }
+      html.dark, html.dark body { color-scheme: dark; background-color: #000000; color: #F5F5F7; }
     </style>
 
     <title>MacroTrack</title>

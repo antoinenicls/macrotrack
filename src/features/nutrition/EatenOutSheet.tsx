@@ -148,7 +148,7 @@ export function EatenOutSheet({ open, onClose, onPick, slot, current }: Props) {
             onClick={() => { haptic('selection'); setMode(m); }}
             className={[
               'flex-1 rounded-xl py-2 text-sm font-semibold tap transition-colors',
-              mode === m ? 'bg-white text-text shadow-sm' : 'text-text-muted'
+              mode === m ? 'bg-raised text-text shadow-sm' : 'text-text-muted'
             ].join(' ')}
           >
             {label}

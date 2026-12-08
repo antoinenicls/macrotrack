@@ -85,19 +85,19 @@ export function TodayChecklist() {
           onClick={() => { haptic('selection'); setWeighOpen(true); }}
           className="block w-full text-left tap active:opacity-80"
         >
-          <Card className="!p-4" style={{ backgroundColor: '#FFF7ED', border: '1px solid rgba(245, 158, 11, 0.45)' }}>
+          <Card className="!p-4" style={{ backgroundColor: 'rgb(var(--c-warn-soft))', border: '1px solid rgba(245, 158, 11, 0.45)' }}>
             <div className="flex items-center gap-3">
-              <span className="relative shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#B45309' }}>
+              <span className="relative shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'rgb(var(--c-warn-ink))' }}>
                 <Scale size={20} />
                 {/* Pastille « à faire » qui pulse : le geste du matin ne doit pas passer inaperçu. */}
                 <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
                   <span className="absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping" style={{ backgroundColor: '#F59E0B' }} />
-                  <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-white" style={{ backgroundColor: '#F59E0B' }} />
+                  <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-surface" style={{ backgroundColor: '#F59E0B' }} />
                 </span>
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold leading-tight">Pesée du matin</div>
-                <div className="text-xs mt-0.5 font-medium" style={{ color: '#B45309' }}>À faire, à jeun</div>
+                <div className="text-xs mt-0.5 font-medium" style={{ color: 'rgb(var(--c-warn-ink))' }}>À faire, à jeun</div>
               </div>
               <span className="shrink-0 h-9 px-4 inline-flex items-center rounded-xl text-sm font-semibold text-white" style={{ backgroundColor: '#F59E0B' }}>
                 Peser
@@ -111,7 +111,7 @@ export function TodayChecklist() {
       <Link to="/log" className="block tap active:opacity-80">
         <Card className="!p-4">
           <div className="flex items-center gap-3">
-            <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: '#0060DF' }}>
+            <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: 'rgb(var(--c-brand-ink))' }}>
               {planComplete ? <CheckCircle2 size={20} strokeWidth={2.25} /> : <UtensilsCrossed size={20} />}
             </span>
             <div className="flex-1 min-w-0">

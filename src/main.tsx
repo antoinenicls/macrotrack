@@ -2,10 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './index.css';
+import { initTheme } from './lib/theme';
 
-// Force le thème clair : retire toute classe "dark" stale qui pourrait venir
-// d'un ancien état de l'app (PWA en cache, settings legacy).
-document.documentElement.classList.remove('dark', 'theme-light');
+// Thème clair / sombre (Plan › Réglages › Apparence). La classe `dark` est déjà posée
+// par le script d'index.html ; on retire seulement un reste de l'ancien thème.
+document.documentElement.classList.remove('theme-light');
+initTheme();
 
 /**
  * Hauteur réelle du viewport. 100vh compte la barre d'URL rétractile de Safari mobile

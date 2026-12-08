@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-theme-sombre',
+    title: 'Thème sombre',
+    body: 'MacroTrack suit maintenant le mode sombre de ton téléphone. Pour forcer le clair ou le sombre : Plan › Réglages › Apparence.',
+  },
+  {
     id: '2026-12-05-seance-ratee',
     title: 'Une séance sautée se rattrape',
     body: "Semaine pleine ? Touche « Oui » sur un jour libre et ramène-y une autre séance, même passée si elle n'a pas eu lieu : le menu se recalcule."

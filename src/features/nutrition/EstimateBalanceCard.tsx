@@ -61,7 +61,7 @@ export function EstimateBalanceCard({ rebalance, carryIn, carryOut, carryDays }:
             </div>
           )}
           {uncompensatedKcal > 0 && (
-            <div className="font-medium" style={{ color: '#B45309' }}>
+            <div className="font-medium" style={{ color: 'rgb(var(--c-warn-ink))' }}>
               {carryOut > 0
                 ? <>+{fmtKcal(uncompensatedKcal)} ne rentrent pas dans la journée : reportés sur {carryDays > 1 ? `les ${carryDays} prochains jours` : 'demain'} (−{fmtKcal(carryOut)} par jour). Ou ~1 h de marche ≈ 300 kcal.</>
                 : carryDays <= 0

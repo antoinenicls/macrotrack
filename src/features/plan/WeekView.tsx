@@ -519,7 +519,7 @@ export function WeekView({ open, onClose }: Props) {
         <Check size={14} strokeWidth={3} className="text-white" />
       </span>
     ) : (
-      <span className="shrink-0 w-6 h-6 rounded-full border-2" style={{ borderColor: '#D1D1D6' }} />
+      <span className="shrink-0 w-6 h-6 rounded-full border-2" style={{ borderColor: 'rgb(var(--c-text-faint) / 0.6)' }} />
     );
     const justMoved = revealExtraId === extra.id;
     return (
@@ -527,7 +527,7 @@ export function WeekView({ open, onClose }: Props) {
         key={key}
         ref={(el) => { if (el) extraRefs.current.set(extra.id, el); else extraRefs.current.delete(extra.id); }}
         // scroll-mt : garde l'en-tête du rayon visible quand on ramène la ligne à l'écran.
-        className={`scroll-mt-10 scroll-mb-4 transition-colors duration-500 ${justMoved ? 'bg-brand/10' : editing ? 'bg-[#F5F5F7]' : ''}`}
+        className={`scroll-mt-10 scroll-mb-4 transition-colors duration-500 ${justMoved ? 'bg-brand/10' : editing ? 'bg-surface-hi' : ''}`}
       >
         <div className="flex items-center">
           <button
@@ -630,7 +630,7 @@ export function WeekView({ open, onClose }: Props) {
         <Check size={14} strokeWidth={3} className="text-brand" />
       </span>
     ) : (
-      <span className="shrink-0 w-6 h-6 rounded-full border-2" style={{ borderColor: '#D1D1D6' }} />
+      <span className="shrink-0 w-6 h-6 rounded-full border-2" style={{ borderColor: 'rgb(var(--c-text-faint) / 0.6)' }} />
     );
 
     const text = (
@@ -717,7 +717,7 @@ export function WeekView({ open, onClose }: Props) {
   /** Liste d'articles dans une carte blanche, lignes séparées par un filet. */
   const listCard = (lines: ListLine[]) => (
     <Card className="!p-0 overflow-hidden">
-      <ul className="divide-y divide-[#ECECEE]">
+      <ul className="divide-y divide-border">
         {lines.map((l) => (l.kind === 'food' ? renderLine(l.line, getStatus(l.line)) : renderExtraLine(l.extra)))}
       </ul>
     </Card>
@@ -908,13 +908,13 @@ export function WeekView({ open, onClose }: Props) {
               {hasProgram ? (
                 <span className="shrink-0 px-3 text-sm font-bold tabular-nums">{plannedSessions}</span>
               ) : (
-              <div className="shrink-0 flex items-center gap-1 rounded-xl p-1" style={{ backgroundColor: '#F5F5F7' }}>
+              <div className="shrink-0 flex items-center gap-1 rounded-xl p-1" style={{ backgroundColor: 'rgb(var(--c-surface-hi))' }}>
                 <button
                   type="button"
                   aria-label="Une séance de moins"
                   onClick={() => setSessionsPerWeek(sessionsPerWeek - 1)}
                   disabled={sessionsPerWeek <= 0}
-                  className="w-8 h-8 grid place-items-center rounded-lg tap active:bg-white disabled:opacity-30"
+                  className="w-8 h-8 grid place-items-center rounded-lg tap active:bg-surface disabled:opacity-30"
                 >
                   <Minus size={15} />
                 </button>
@@ -924,7 +924,7 @@ export function WeekView({ open, onClose }: Props) {
                   aria-label="Une séance de plus"
                   onClick={() => setSessionsPerWeek(sessionsPerWeek + 1)}
                   disabled={sessionsPerWeek >= 7}
-                  className="w-8 h-8 grid place-items-center rounded-lg tap active:bg-white disabled:opacity-30"
+                  className="w-8 h-8 grid place-items-center rounded-lg tap active:bg-surface disabled:opacity-30"
                 >
                   <Plus size={15} />
                 </button>

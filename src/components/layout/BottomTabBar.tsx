@@ -18,7 +18,7 @@ const tabs = [
 export function BottomTabBar() {
   return (
     <nav
-      className="relative z-30 shrink-0 border-t border-border bg-white/95 backdrop-blur"
+      className="relative z-30 shrink-0 border-t border-border bg-surface/95 backdrop-blur"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       role="tablist"
     >

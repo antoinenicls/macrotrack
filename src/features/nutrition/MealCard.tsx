@@ -101,10 +101,10 @@ export function MealCard({
       {/* En-tête façon GymTrack : pastille teintée de la couleur du repas, titre Plus Jakarta */}
       <div className="flex items-center gap-3 px-4 pb-2 pt-4">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${bg}38` }}>
-          <Icon size={21} strokeWidth={2.4} style={{ color: '#1D1D1F' }} />
+          <Icon size={21} strokeWidth={2.4} style={{ color: 'rgb(var(--c-text))' }} />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-display text-[19px] font-extrabold leading-tight tracking-[-0.03em]" style={{ color: '#1D1D1F' }}>
+          <h3 className="font-display text-[19px] font-extrabold leading-tight tracking-[-0.03em]" style={{ color: 'rgb(var(--c-text))' }}>
             {MEAL_LABEL[slot]}
           </h3>
           <div className="num mt-0.5 text-[12px] font-semibold text-text-muted">
@@ -129,7 +129,7 @@ export function MealCard({
       </div>
 
       {/* BODY blanc avec contenu */}
-      <div className="px-2.5 pb-3 pt-1 space-y-2" style={{ backgroundColor: '#FFFFFF', color: '#1D1D1F' }}>
+      <div className="px-2.5 pb-3 pt-1 space-y-2" style={{ backgroundColor: 'rgb(var(--c-surface))', color: 'rgb(var(--c-text))' }}>
         {templateItems.length > 0 && (
           <ul className="space-y-1">
             {templateItems.map((t) => {
@@ -251,7 +251,7 @@ export function MealCard({
                       <button
                         onClick={() => { haptic('light'); onSwap(t.foodId, t.grams, t.cooked); }}
                         aria-label={`Remplacer ${food?.name ?? ''}`}
-                        className="pressable shrink-0 w-9 h-9 grid place-items-center rounded-xl bg-alt text-text-muted active:bg-black/10"
+                        className="pressable shrink-0 w-9 h-9 grid place-items-center rounded-xl bg-alt text-text-muted active:bg-text/10"
                       >
                         <Repeat size={15} />
                       </button>
@@ -261,7 +261,7 @@ export function MealCard({
                         onClick={() => openPortion(t.foodId, consumed)}
                         aria-label={`Portion déjà mangée de ${food?.name ?? ''}`}
                         aria-expanded={editorOpen}
-                        className="pressable shrink-0 w-9 h-9 grid place-items-center rounded-xl border border-transparent bg-alt text-text-muted active:bg-black/10"
+                        className="pressable shrink-0 w-9 h-9 grid place-items-center rounded-xl border border-transparent bg-alt text-text-muted active:bg-text/10"
                         style={over
                           ? { color: OVER, borderColor: 'rgba(217,119,6,0.5)', backgroundColor: 'rgba(217,119,6,0.10)' }
                           : editorOpen || partial

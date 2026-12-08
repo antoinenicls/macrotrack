@@ -16,9 +16,9 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 /** Mêmes boutons que GymTrack : pilule, Plus Jakarta gras, enfoncement au toucher. */
 const variants: Record<Variant, string> = {
   primary: 'bg-brand text-white active:brightness-95',
-  secondary: 'border-[1.5px] border-black/15 bg-white text-text active:bg-alt',
+  secondary: 'border-[1.5px] border-text/15 bg-surface text-text active:bg-alt',
   ghost: 'bg-transparent text-text-muted active:bg-alt',
-  danger: 'bg-red-50 text-red-600 active:bg-red-100',
+  danger: 'bg-red-50 text-red-600 active:bg-red-100 dark:bg-red-500/15 dark:text-red-400 dark:active:bg-red-500/25',
   tinted: 'bg-brand-soft text-brand active:bg-brand/15'
 };
 const sizes: Record<Size, string> = {

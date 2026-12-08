@@ -3,12 +3,15 @@ import type { Config } from 'tailwindcss';
 /**
  * Système visuel commun à GymTrack : fond blanc, cartes à filet fin sans ombre, rayons
  * de 20 px, boutons en pilule, Plus Jakarta Sans pour les titres et les chiffres, Inter
- * pour le texte. Couleurs via variables CSS (valeurs dans src/index.css).
+ * pour le texte. Couleurs via variables CSS (valeurs dans src/index.css, theme clair
+ * dans :root, theme sombre dans :root.dark).
  */
 const cssVar = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // Theme sombre : classe `dark` sur <html>, posee par `lib/theme.ts`.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -19,6 +22,8 @@ export default {
         border:       cssVar('c-border'),
         /** Gris de fond des champs, segments et pastilles (= « alt » de GymTrack). */
         alt:          cssVar('c-surface-hi'),
+        /** Element en relief sur `alt` (segment choisi d'un selecteur). */
+        raised:       cssVar('c-raised'),
 
         // Texte
         text: { DEFAULT: cssVar('c-text'), muted: cssVar('c-text-muted'), faint: cssVar('c-text-faint') },

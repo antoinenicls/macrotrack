@@ -33,7 +33,7 @@ export function PrepDayCard({ date }: { date: string }) {
   };
 
   return (
-    <Card className="!p-4" style={done ? { backgroundColor: '#ECFDF5', border: '1px solid rgba(16, 185, 129, 0.3)' } : undefined}>
+    <Card className="!p-4" style={done ? { backgroundColor: 'rgb(var(--c-success-soft))', border: '1px solid rgba(16, 185, 129, 0.3)' } : undefined}>
       <div className="flex items-center gap-3">
         <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', color: GREEN }}>
           {done ? <Check size={20} strokeWidth={2.5} /> : <Package size={20} />}
@@ -50,7 +50,7 @@ export function PrepDayCard({ date }: { date: string }) {
             ? 'shrink-0 h-9 px-3 rounded-xl text-sm font-medium disabled:opacity-40 tap active:opacity-70'
             : 'shrink-0 h-9 px-4 rounded-xl text-sm font-semibold text-white disabled:opacity-40 tap'}
           style={done
-            ? { backgroundColor: '#FFFFFF', color: '#374151', border: '1px solid rgba(16, 185, 129, 0.3)' }
+            ? { backgroundColor: 'rgb(var(--c-surface))', color: 'rgb(var(--c-text))', border: '1px solid rgba(16, 185, 129, 0.3)' }
             : { backgroundColor: GREEN }}
         >
           {done ? 'Annuler' : 'Oui'}

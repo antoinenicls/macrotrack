@@ -98,7 +98,7 @@ export function TrainingDayCard({ date }: { date: string }) {
       type="button"
       disabled={busy}
       onClick={() => onPick(d)}
-      className="pressable flex min-h-[56px] flex-col items-center justify-center rounded-2xl border border-border bg-white disabled:opacity-40"
+      className="pressable flex min-h-[56px] flex-col items-center justify-center rounded-2xl border border-border bg-surface disabled:opacity-40"
     >
       <span className="text-[11px] font-medium uppercase text-text-muted">{format(parseDayKey(d), 'EEE', { locale: fr }).slice(0, 3)}</span>
       <span className="text-base font-bold leading-tight">{format(parseDayKey(d), 'd')}</span>
@@ -106,9 +106,9 @@ export function TrainingDayCard({ date }: { date: string }) {
   );
 
   return (
-    <Card className="!p-4" style={active ? { backgroundColor: '#F0F7FF', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
+    <Card className="!p-4" style={active ? { backgroundColor: 'rgb(var(--c-brand-soft))', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
       <div className="flex items-center gap-3">
-        <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: '#0060DF' }}>
+        <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: 'rgb(var(--c-brand-ink))' }}>
           {active ? <Check size={20} strokeWidth={2.5} /> : <Dumbbell size={20} />}
         </span>
         <div className="flex-1 min-w-0">
@@ -127,7 +127,7 @@ export function TrainingDayCard({ date }: { date: string }) {
             disabled={busy}
             onClick={() => { haptic('light'); setKeepBoxes(false); setEditOpen(true); }}
             className="shrink-0 h-9 px-3 rounded-xl text-sm font-medium disabled:opacity-40 tap active:opacity-70"
-            style={{ backgroundColor: '#FFFFFF', color: '#374151', border: '1px solid rgba(0, 96, 223, 0.25)' }}
+            style={{ backgroundColor: 'rgb(var(--c-surface))', color: 'rgb(var(--c-text))', border: '1px solid rgba(0, 96, 223, 0.25)' }}
           >
             Modifier
           </button>

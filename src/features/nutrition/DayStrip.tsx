@@ -67,8 +67,8 @@ export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates, prepp
               isSelected
                 ? 'bg-brand text-white'
                 : isPast
-                  ? 'bg-white text-text-muted active:text-text'
-                  : 'bg-white text-text',
+                  ? 'bg-surface text-text-muted active:text-text'
+                  : 'bg-surface text-text',
               !isSelected && isToday ? 'ring-1 ring-brand/60' : ''
             ].join(' ')}
           >

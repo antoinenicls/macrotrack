@@ -74,7 +74,7 @@ export function RefeedCard() {
     return (
       <Card className="!p-4">
         <div className="flex items-center gap-3">
-          <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: '#0060DF' }}>
+          <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: 'rgb(var(--c-brand-ink))' }}>
             <Check size={20} strokeWidth={2.5} />
           </span>
           <div className="flex-1 min-w-0">
@@ -100,9 +100,9 @@ export function RefeedCard() {
   };
 
   return (
-    <Card className="!p-4 space-y-3" style={applied ? { backgroundColor: '#F0F7FF', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
+    <Card className="!p-4 space-y-3" style={applied ? { backgroundColor: 'rgb(var(--c-brand-soft))', border: '1px solid rgba(0, 96, 223, 0.25)' } : undefined}>
       <div className="flex items-center gap-3">
-        <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: '#0060DF' }}>
+        <span className="shrink-0 rounded-2xl p-2.5" style={{ backgroundColor: 'rgba(0, 96, 223, 0.10)', color: 'rgb(var(--c-brand-ink))' }}>
           {applied ? <Check size={20} strokeWidth={2.5} /> : <CalendarHeart size={20} />}
         </span>
         <div className="flex-1 min-w-0">
@@ -119,7 +119,7 @@ export function RefeedCard() {
             disabled={busy}
             onClick={() => { haptic('light'); void run(clearRefeedToday, 'Recharge annulée : retour à ton plan de sèche.', 'info'); }}
             className="shrink-0 h-9 px-3 rounded-xl text-sm font-medium disabled:opacity-40 tap active:opacity-70"
-            style={{ backgroundColor: '#FFFFFF', color: '#374151', border: '1px solid rgba(0, 96, 223, 0.25)' }}
+            style={{ backgroundColor: 'rgb(var(--c-surface))', color: 'rgb(var(--c-text))', border: '1px solid rgba(0, 96, 223, 0.25)' }}
           >
             Annuler
           </button>
@@ -136,7 +136,7 @@ export function RefeedCard() {
       </div>
 
       {/* Les 4 chiffres du jour de recharge, sur une bande discrète */}
-      <div className="grid grid-cols-4 rounded-xl py-2 text-center" style={{ backgroundColor: applied ? '#FFFFFF' : '#F5F5F7' }}>
+      <div className="grid grid-cols-4 rounded-xl py-2 text-center" style={{ backgroundColor: applied ? 'rgb(var(--c-surface))' : 'rgb(var(--c-surface-hi))' }}>
         <Stat value={String(Math.round(g.macros.kcal))} label="kcal" />
         <Stat value={`${g.macros.protein} g`} label="protéines" />
         <Stat value={`${g.macros.carbs} g`} label="glucides ↑" strong />
@@ -162,7 +162,7 @@ export function RefeedCard() {
 function Stat({ value, label, strong }: { value: string; label: string; strong?: boolean }) {
   return (
     <div className="min-w-0">
-      <div className="text-sm font-semibold tabular-nums leading-tight" style={{ color: strong ? '#0060DF' : '#1D1D1F' }}>{value}</div>
+      <div className="text-sm font-semibold tabular-nums leading-tight" style={{ color: strong ? 'rgb(var(--c-brand-ink))' : 'rgb(var(--c-text))' }}>{value}</div>
       <div className="text-[10px] text-text-muted leading-tight mt-0.5">{label}</div>
     </div>
   );

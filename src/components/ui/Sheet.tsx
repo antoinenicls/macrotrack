@@ -91,7 +91,7 @@ export function Sheet({ open, onClose, title, children, fullScreen = false }: Pr
         <>
           <motion.div
             key="bg"
-            className="fixed inset-0 bg-black/25 z-40"
+            className="fixed inset-0 bg-black/25 dark:bg-black/60 z-40"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -144,7 +144,7 @@ export function Sheet({ open, onClose, title, children, fullScreen = false }: Pr
             {/* En-tête façon GymTrack : titre Plus Jakarta, « Fermer » en texte, filet. */}
             <div className={['relative shrink-0 border-b border-border', fullScreen ? 'pt-safe' : ''].join(' ')}>
               {/* Poignée : indique que la feuille se ferme en glissant vers le bas */}
-              {!fullScreen && <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-black/15" />}
+              {!fullScreen && <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-text/15" />}
               <div className={['flex items-center gap-3 pl-4 pr-1.5 pb-1.5', fullScreen ? 'pt-2' : 'pt-0.5'].join(' ')}>
                 {title && (
                   <h3 className="min-w-0 flex-1 font-display text-[17px] font-extrabold leading-tight tracking-[-0.03em]">

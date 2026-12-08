@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 /* ===========================================================================
- *  Palette commune à GymTrack — LIGHT ONLY.
+ *  Palette commune à GymTrack et StretchTrack, en clair (:root) et en sombre (:root.dark).
  *  Fond gris « groupé » d'iOS et cartes blanches à filet fin : chaque bloc se détache
  *  nettement (les écrans de MacroTrack sont plus denses que ceux de GymTrack, sur fond
- *  blanc tout se confondait). Gris « alt » pour les champs, bleu #0A84FF. iOS Safari force-light via color-scheme + meta.
+ *  blanc tout se confondait). Gris « alt » pour les champs, bleu #0A84FF.
  * =========================================================================== */
 :root {
-  color-scheme: light only;
+  color-scheme: light;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* Hauteur réelle du viewport, recalculée en JS (main.tsx) : sur mobile, 100vh
      compte la barre d'URL rétractile et déborde. */
@@ -30,11 +30,20 @@
   --c-brand:      10 132 255;   /* #0A84FF */
   --c-brand-hi:   0 96 223;     /* #0060DF */
   --c-brand-soft: 240 247 255;  /* #F0F7FF */
+  --c-brand-border: 204 228 255; /* #CCE4FF */
+  --c-brand-ink:  0 96 223;     /* texte bleu fonce sur fond doux */
+  --c-brand-text: 10 132 255;   /* texte bleu (.text-brand) */
+  --c-raised:     255 255 255;  /* segment choisi, sur la piste grise */
 
   /* —— États —— */
   --c-success:    16 185 129;   /* #10B981 */
   --c-warn:       245 158 11;   /* #F59E0B */
   --c-danger:     239 68 68;    /* #EF4444 */
+  --c-success-soft: 236 253 245; /* #ECFDF5 */
+  --c-warn-soft:  255 247 237;  /* #FFF7ED */
+  --c-warn-ink:   180 83 9;     /* #B45309 — texte ambre sur fond doux */
+  --c-warn-text:  217 119 6;    /* #D97706 (.text-warn) */
+  --c-danger-text: 220 38 38;   /* #DC2626 (.text-danger) */
 
   /* —— Macros (kcal = brand ; les 3 macros restent distinctes pour la lisibilité) —— */
   --c-kcal:       10 132 255;
@@ -55,13 +64,38 @@
   --shadow-card: none;
 }
 
+/* Theme sombre, facon iOS : ecran noir, cartes gris tres fonce, texte presque blanc.
+   Les couleurs vives (bleu, vert, ambre, macros, repas) ne changent pas ; leurs fonds
+   doux deviennent des teintes sombres et les textes colores s'eclaircissent. */
+:root.dark {
+  color-scheme: dark;
+  --c-bg:         0 0 0;
+  --c-surface:    28 28 30;     /* #1C1C1E */
+  --c-surface-hi: 44 44 46;     /* #2C2C2E */
+  --c-border:     56 56 58;     /* #38383A */
+  --c-text:       245 245 247;
+  --c-text-muted: 152 152 159;
+  --c-text-faint: 108 108 112;
+  --c-brand-soft: 13 37 66;
+  --c-brand-border: 24 64 112;
+  --c-brand-ink:  77 163 255;
+  --c-brand-text: 77 163 255;
+  --c-raised:     58 58 60;
+  --c-success-soft: 8 44 32;
+  --c-warn-soft:  46 34 10;
+  --c-warn-ink:   252 211 77;
+  --c-warn-text:  251 191 36;
+  --c-danger-text: 248 113 113;
+  --c-track: 255 255 255;
+  --track-alpha: 0.12;
+}
+
 /* ===========================================================================
  *  Base
  * =========================================================================== */
 html {
   font-size: 17px;
-  color-scheme: light only;
-  background-color: #F2F2F7;
+  background-color: rgb(var(--c-bg));
   /* Coupe le rebond élastique de la page : l'app doit se sentir rigide, comme du
      natif. Seule la zone de contenu (<main>) défile. */
   overscroll-behavior: none;
@@ -80,15 +114,15 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #F2F2F7;
-  color: #1D1D1F;
+  background-color: rgb(var(--c-bg));
+  color: rgb(var(--c-text));
   overscroll-behavior: contain;
   /* Pas de sélection accidentelle en enchaînant les taps. */
   -webkit-user-select: none;
   user-select: none;
 }
 
-#root { background-color: #F2F2F7; }
+#root { background-color: rgb(var(--c-bg)); }
 
 /* Là où l'on a une vraie raison de sélectionner du texte. */
 input, textarea, [data-selectable] { -webkit-user-select: text; user-select: text; }
@@ -96,9 +130,9 @@ input, textarea, [data-selectable] { -webkit-user-select: text; user-select: tex
 h1, h2, h3 {
   font-family: theme('fontFamily.display');
   letter-spacing: -0.03em;
-  color: #1D1D1F;
+  color: rgb(var(--c-text));
 }
-h4 { letter-spacing: -0.01em; color: #1D1D1F; }
+h4 { letter-spacing: -0.01em; color: rgb(var(--c-text)); }
 
 /* Les très gras (titres, gros chiffres) passent en Plus Jakarta, comme dans GymTrack :
    Inter n'est chargée que jusqu'au 700, et c'est cette police qui donne le caractère. */
@@ -118,7 +152,7 @@ input[type='number'] { -moz-appearance: textfield; }
  *  Composants partagés (mêmes règles que GymTrack)
  * =========================================================================== */
 @layer components {
-  .card { @apply rounded-card border border-border bg-white; }
+  .card { @apply rounded-card border border-border bg-surface; }
 
   .section-label {
     @apply font-sans text-[11px] font-bold uppercase tracking-[2.5px] text-brand;
@@ -190,24 +224,25 @@ input[type='number'] { -moz-appearance: textfield; }
 ::-webkit-scrollbar { width: 0; height: 0; }
 
 /* ===========================================================================
- *  Valeurs en dur des classes critiques : garantit le rendu clair même si une
- *  variable CSS manque (ancien cache, mode sombre forcé d'iOS).
+ *  Valeurs imposees des classes critiques (rendu identique d'un ecran a l'autre).
+ *  Elles suivent le theme via les variables ; la valeur apres la virgule est celle
+ *  du theme clair, au cas ou une variable manquerait (ancien cache).
  * =========================================================================== */
-.bg-bg            { background-color: #F2F2F7 !important; }
-.bg-surface       { background-color: #FFFFFF !important; }
-.bg-surface-hi    { background-color: #F5F5F7 !important; }
-.text-text        { color: #1D1D1F !important; }
-.text-text-muted  { color: #6E6E73 !important; }
-.border-border    { border-color: #ECECEE !important; }
-.text-brand       { color: #0A84FF !important; }
+.bg-bg            { background-color: rgb(var(--c-bg, 242 242 247)) !important; }
+.bg-surface       { background-color: rgb(var(--c-surface, 255 255 255)) !important; }
+.bg-surface-hi    { background-color: rgb(var(--c-surface-hi, 245 245 247)) !important; }
+.text-text        { color: rgb(var(--c-text, 29 29 31)) !important; }
+.text-text-muted  { color: rgb(var(--c-text-muted, 110 110 115)) !important; }
+.border-border    { border-color: rgb(var(--c-border, 236 236 238)) !important; }
+.text-brand       { color: rgb(var(--c-brand-text, 10 132 255)) !important; }
 .bg-brand         { background-color: #0A84FF !important; color: #FFFFFF !important; }
 .bg-brand\/15     { background-color: rgba(10, 132, 255, 0.12) !important; }
-.bg-brand\/10     { background-color: #F0F7FF !important; }
-.border-brand\/30 { border-color: #CCE4FF !important; }
-.border-brand\/40 { border-color: #CCE4FF !important; }
+.bg-brand\/10     { background-color: rgb(var(--c-brand-soft, 240 247 255)) !important; }
+.border-brand\/30 { border-color: rgb(var(--c-brand-border, 204 228 255)) !important; }
+.border-brand\/40 { border-color: rgb(var(--c-brand-border, 204 228 255)) !important; }
 .text-success     { color: #10B981 !important; }
-.text-warn        { color: #D97706 !important; }
-.text-danger      { color: #DC2626 !important; }
+.text-warn        { color: rgb(var(--c-warn-text, 217 119 6)) !important; }
+.text-danger      { color: rgb(var(--c-danger-text, 220 38 38)) !important; }
 
 /* Validation "coché" : pop + fondu court de la case avant la bascule au panier. */
 @keyframes check-pop {

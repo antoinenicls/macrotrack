@@ -26,7 +26,7 @@ export function ToggleRow({ label, description, checked, onToggle }: Props) {
       </div>
       {/* Interrupteur iOS, même dessin que GymTrack (vert quand actif). */}
       <span
-        className={['relative h-[31px] w-[51px] shrink-0 rounded-pill transition-colors duration-200', checked ? 'bg-success' : 'bg-black/10'].join(' ')}
+        className={['relative h-[31px] w-[51px] shrink-0 rounded-pill transition-colors duration-200', checked ? 'bg-success' : 'bg-text/10 dark:bg-text/20'].join(' ')}
         aria-hidden
       >
         <span className={['absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform duration-200', checked ? 'translate-x-[22px]' : 'translate-x-[2px]'].join(' ')} />

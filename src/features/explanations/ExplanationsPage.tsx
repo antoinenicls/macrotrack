@@ -123,7 +123,7 @@ export function ExplanationsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher : séance, resto, protéines…"
-            className={`w-full h-12 pl-11 pr-12 rounded-xl bg-white border border-border text-[16px] text-text placeholder:text-text-faint transition-colors focus:bg-brand-soft [&::-webkit-search-cancel-button]:appearance-none ${FOCUS_RING}`}
+            className={`w-full h-12 pl-11 pr-12 rounded-xl bg-surface border border-border text-[16px] text-text placeholder:text-text-faint transition-colors focus:bg-brand-soft [&::-webkit-search-cancel-button]:appearance-none ${FOCUS_RING}`}
           />
           {query && (
             <button
@@ -151,7 +151,7 @@ export function ExplanationsPage() {
                   aria-pressed={active}
                   className={[
                     'pressable flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-[12px] font-semibold leading-tight transition-colors',
-                    active ? 'bg-brand text-white' : 'bg-white text-text-muted border border-border',
+                    active ? 'bg-brand text-white' : 'bg-surface text-text-muted border border-border',
                     FOCUS_RING
                   ].join(' ')}
                 >

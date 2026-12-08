@@ -63,19 +63,19 @@ export function DashboardPage() {
       <Card className="!p-4 space-y-3">
         <div>
           <div className="flex items-baseline justify-between mb-2">
-            <span className="text-sm" style={{ color: '#1D1D1F' }}>
+            <span className="text-sm" style={{ color: 'rgb(var(--c-text))' }}>
               <span className="text-2xl font-extrabold tabular-nums">{Math.round(totals.kcal)}</span>
-              <span style={{ color: '#6E6E73' }}> / {fmtKcal(targets.kcal)}</span>
+              <span style={{ color: 'rgb(var(--c-text-muted))' }}> / {fmtKcal(targets.kcal)}</span>
             </span>
-            <span className="text-xs font-medium" style={{ color: '#6E6E73' }}>
+            <span className="text-xs font-medium" style={{ color: 'rgb(var(--c-text-muted))' }}>
               {remaining > 0
-                ? <>Reste <span className="font-bold" style={{ color: '#1D1D1F' }}>{fmtKcal(remaining)}</span></>
+                ? <>Reste <span className="font-bold" style={{ color: 'rgb(var(--c-text))' }}>{fmtKcal(remaining)}</span></>
                 : <>Cible atteinte 🎯</>}
             </span>
           </div>
           <ProgressBar value={totals.kcal} max={targets.kcal} color="rgb(var(--c-brand))" height={10} />
           {carryIn > 0 && (
-            <div className="text-xs mt-1.5" style={{ color: '#6E6E73' }}>
+            <div className="text-xs mt-1.5" style={{ color: 'rgb(var(--c-text-muted))' }}>
               Cible allégée de {fmtKcal(carryIn)} : report d'un repas estimé des jours précédents.
             </div>
           )}

@@ -728,7 +728,7 @@ Glucides  = (${targets.kcal} − ${macros.protein}×4 − ${macros.fat}×9) / 4 
             <>Il faut ~<B>{c.neededLogDays} jours de repas loggés</B> et une semaine de pesées.</>,
             <>Une journée visiblement incomplète (moins de la moitié d'une journée type) est écartée. Une coupure de 3 jours ou plus sans log suspend la mesure.</>,
             <>Les repas estimés comptent, sauf si plus de <B>40 % des calories</B> de la période sont estimées : la mesure attend alors des jours pesés.</>,
-            <>Une mesure aberrante (sous ton BMR × 1,2, signe de repas oubliés) est <B>rejetée</B> : l'app repart de ta maintenance théorique plutôt que de coller ta cible au BMR.</>
+            <>Une mesure aberrante (sous ton BMR × 1,2, signe d'extras non notés) est <B>rejetée</B> : ta cible suit alors ta balance, comme sans logs.</>
           ]} />
           <Callout title="Qu'est-ce qu'un « jour loggé » ?">
             <p><B>Pour l'assiduité</B> (« X/7 jours » du bilan) : un jour compte dès qu'un seul aliment est saisi.</p>

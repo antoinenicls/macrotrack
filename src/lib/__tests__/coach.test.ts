@@ -682,9 +682,10 @@ describe('computeAdaptiveTarget — plausibilité de la maintenance mesurée', (
     const meals = mealSeries({ days: 14, kcal: 1800 });
     const weights = weightSeries({ days: 14, startKg: 85, kgPerWeek: 0 });
     const r = computeAdaptiveTarget(BASE_PROFILE, 0, 0, meals, foodById, weights, undefined, true, 'maintain');
-    // On ne la traite plus comme "mesurée" : on cale sur la maintenance théorique (activité
-    // DÉCLARÉE, moderate = 1,5), PAS le sédentaire 1,2, sinon la cible se colle au BMR.
-    expect(r.source).toBe('formula');
+    // On ne la traite plus comme "mesurée" : on part de la maintenance théorique (activité
+    // DÉCLARÉE, moderate = 1,5), PAS le sédentaire 1,2, sinon la cible se colle au BMR. Poids
+    // stable en maintien = dans la cible : aucune correction.
+    expect(r.source).toBe('in-range');
     expect(r.maintenanceKcal).toBeNull();
     expect(r.measuredImplausible).toBe(true);
     expect(r.targetKcal).toBe(Math.round(bmr(BASE_PROFILE) * 1.5)); // maintien, déficit 0
@@ -702,7 +703,24 @@ describe('computeAdaptiveTarget — plausibilité de la maintenance mesurée', (
     const bmrK = Math.round(bmr(BASE_PROFILE));
     // La cible est nettement au-dessus du BMR (théorique 1,5 − déficit), pas ~BMR.
     expect(r.targetKcal).toBeGreaterThan(bmrK + 250);
-    expect(r.targetKcal).toBeCloseTo(Math.round(bmr(BASE_PROFILE) * 1.5) - deficit, -1);
+    // Poids figé : la balance prend le relais (−150), jamais sous le plancher.
+    expect(r.source).toBe('trend-nudge');
+    expect(r.targetKcal).toBe(Math.max(r.floorKcal, Math.round(bmr(BASE_PROFILE) * 1.5) - deficit - 150));
+  });
+
+  it('mesurée aberrante + stagnation : la correction de tendance acquise reste appliquée (pas de retour à la maintenance)', () => {
+    // Cas vécu : ~2000 kcal loggées, poids figé, offset de tendance déjà en butée (−600).
+    // Avant : la cible remontait à « théorique − déficit », soit la maintenance réelle.
+    const meals = mealSeries({ days: 21, kcal: 1900 });
+    const weights = weightSeries({ days: 21, startKg: 85, kgPerWeek: 0 });
+    const deficit = 625;
+    const r = computeAdaptiveTarget(BASE_PROFILE, deficit, -600, meals, foodById, weights, undefined, true, 'cut', true);
+    expect(r.measuredImplausible).toBe(true);
+    expect(r.trendAdjustKcal).toBe(-600);
+    expect(r.nudgeKcal).toBe(0); // offset en butée : rien de plus n'est appliqué
+    expect(r.targetKcal).toBe(Math.max(r.floorKcal, Math.round(bmr(BASE_PROFILE) * 1.5) - deficit - 600));
+    expect(r.targetKcal).toBeLessThan(1900);
+    expect(r.note).toMatch(/trop basse pour s'y fier/);
   });
 
   it('un measuredActivityFactor déjà pollué (1,2) ne rabaisse PAS le repli sous le niveau déclaré', () => {
@@ -725,6 +743,21 @@ describe('computeAdaptiveTarget — plausibilité de la maintenance mesurée', (
 });
 
 /* ───── estimateMaintenance : fenêtre 21 j + pondération par récence (R1) ───── */
+
+describe('estimateMaintenance — journée en cours ignorée', () => {
+  it("un aujourd'hui à moitié loggé ne fait pas baisser la maintenance", () => {
+    const weights = weightSeries({ days: 21, startKg: 85, kgPerWeek: 0 });
+    const full = mealSeries({ days: 21, kcal: 2500 });
+    const partial = [...full.filter((m) => m.date !== dayKey()), mealKcal(0, 1200)];
+    const a = estimateMaintenance(full, foodById, weights, 21);
+    const b = estimateMaintenance(partial, foodById, weights, 21);
+    expect(a.ok && b.ok).toBe(true);
+    if (a.ok && b.ok) {
+      expect(b.tdee).toBe(a.tdee);
+      expect(b.avgIntake).toBe(2500);
+    }
+  });
+});
 
 describe('estimateMaintenance — bilan pondéré sur 21 jours', () => {
   it('fenêtre par défaut = 21 jours', () => {

@@ -2,7 +2,7 @@ import type { Food, GoalMode, MacroTargets, Meal, Profile, Sex, WeightEntry } fr
 import { ACTIVITY_FACTORS } from '@/types';
 import { macrosForItem, bmr, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, computeMacrosFromGrams, recommendedRateRange, type RateLevel } from './nutrition';
 import { buildTrend, adjustmentHint, weightedOlsSlopePerDay, trendStats, projectGoal } from './trend';
-import { lastNDays, differenceInCalendarDays, parseDayKey, addDays, dayKey } from './dates';
+import { lastNDays, differenceInCalendarDays, parseDayKey, addDays, dayKey, todayKey } from './dates';
 
 /** ~7700 kcal stockées par kg de masse corporelle (graisse + un peu d'eau/glycogène). */
 const KCAL_PER_KG = 7700;
@@ -108,8 +108,11 @@ export function estimateMaintenance(
   const kcalByDate = new Map<string, number>();
   const estimatedDates = new Set<string>(); // jours avec ≥1 repas "mangé dehors" (intentionnel)
   const estimatedKcalByDate = new Map<string, number>(); // part estimée (non pesée) de l'apport du jour
+  // La journée en cours n'est pas finie : la compter tirerait l'apport moyen vers le bas
+  // (pondérée au maximum par la récence) et ferait varier la maintenance d'heure en heure.
+  const today = todayKey();
   for (const m of meals) {
-    if (!windowDates.has(m.date)) continue;
+    if (!windowDates.has(m.date) || m.date >= today) continue;
     let k = 0, estK = 0;
     for (const it of m.items) {
       const ik = macrosForItem(foodById(it.foodId), it).kcal;
@@ -399,24 +402,18 @@ export function computeAdaptiveTarget(
     };
   }
 
-  // Maintenance mesurée ABERRANTE (sous BMR × 1,2) : on la REJETTE et on cale la cible sur la
-  // maintenance THÉORIQUE (niveau d'activité déclaré), pas sur le sédentaire, sinon la cible
-  // se colle au BMR. maintenanceKcal reste null → l'appelant ne calibre pas le facteur dessus
-  // et réinitialise un facteur pollué (cf. measuredImplausible).
-  if (est.ok && measuredImplausible) {
-    const raw = Math.round(theoreticalMaintenance - deficitKcal);
-    return {
-      targetKcal: Math.max(floorKcal, raw),
-      source: 'formula',
-      maintenanceKcal: null,
-      nudgeKcal: 0,
-      floorKcal,
-      deficitCapped: capped(raw),
-      trendAdjustKcal,
-      measuredImplausible: true,
-      note: `Tes logs donnent une maintenance de ${Math.round(est.tdee)} kcal, ANORMALEMENT basse (à/sous ton métabolisme de base) : tu manges nettement plus que tu ne saisis (huile de cuisson, boissons, portions non pesées) ou tu sous-logues sévèrement. On ne s'y fie donc pas : on retient ta maintenance ESTIMÉE à ${theoreticalMaintenance} kcal (formule sur ton niveau d'activité) → ${targetPhrase}. Pèse et logue TOUT pendant ~2 semaines pour débloquer une cible mesurée sur ton vrai métabolisme.` + floorNote(raw)
-    };
-  }
+  // Maintenance mesurée ABERRANTE (sous BMR × 1,2) : on la REJETTE, et la cible suit la
+  // BALANCE (tendance de poids), comme quand les logs manquent. Base = maintenance THÉORIQUE
+  // (activité déclarée, jamais un facteur pollué) − déficit, puis correction de tendance.
+  // ⚠️ Ne PAS revenir à « théorique − déficit » sans la correction : chez un utilisateur qui
+  // stagne, cette base tombe sur sa maintenance réelle (cas vécu : 2110 kcal, poids figé), et
+  // la cible sautait de ~1600 (jours « mesurée ») à 2110 (jours « rejetée ») selon la pesée.
+  const base = measuredImplausible ? theoreticalMaintenance - deficitKcal : formula;
+  const rejectedNote = measuredImplausible
+    ? `Tes logs donnent une maintenance de ${Math.round((est as MaintenanceEstimate).tdee)} kcal, trop basse pour s'y fier (extras non notés, portions sous-estimées…) : ta cible suit ta balance. `
+    : null;
+  const withRejected = (r: AdaptiveTargetResult): AdaptiveTargetResult =>
+    rejectedNote ? { ...r, measuredImplausible: true, note: rejectedNote + r.note } : r;
 
   // Le rythme visé découle directement du déficit SIGNÉ (déficit·7 / 7700 ; négatif =
   // cible de gain). Ainsi la détection de stagnation s'adapte à l'objectif ET à la
@@ -429,12 +426,12 @@ export function computeAdaptiveTarget(
   // le rythme rapide (sèche agressive / dirty bulk assumé), sans toucher au plancher de
   // sécurité qui reste appliqué plus bas.
   if (hint.kind === 'too-fast' && !slowdownGuardEnabled) {
-    const raw = formula + trendAdjustKcal;
+    const raw = base + trendAdjustKcal;
     const rate = hint.weeklyKgPerWeek != null ? Math.abs(hint.weeklyKgPerWeek).toFixed(2) : '?';
     const note = mode === 'bulk'
       ? `Prise rapide (${rate} kg/sem) : garde lean-bulk désactivée, ta cible n'est pas abaissée.`
       : `Perte rapide (${rate} kg/sem) : garde anti-trop-rapide désactivée, ta cible n'est pas remontée.`;
-    return {
+    return withRejected({
       targetKcal: Math.max(floorKcal, raw),
       source: 'in-range',
       maintenanceKcal: null,
@@ -443,29 +440,30 @@ export function computeAdaptiveTarget(
       deficitCapped: capped(raw),
       trendAdjustKcal,
       note: note + floorNote(raw)
-    };
+    });
   }
 
   if (hint.kind === 'too-slow' || hint.kind === 'too-fast') {
     // Plafonne l'offset cumulé pour éviter toute dérive si la maintenance mesurée
     // n'est jamais disponible (±600 kcal max autour de la formule).
     const nextOffset = Math.max(-600, Math.min(600, trendAdjustKcal + hint.deltaKcal));
-    const raw = formula + nextOffset;
-    return {
+    const raw = base + nextOffset;
+    return withRejected({
       targetKcal: Math.max(floorKcal, raw),
       source: 'trend-nudge',
       maintenanceKcal: null,
-      nudgeKcal: hint.deltaKcal,
+      // Écart RÉELLEMENT appliqué (0 quand l'offset est déjà en butée).
+      nudgeKcal: nextOffset - trendAdjustKcal,
       floorKcal,
       deficitCapped: capped(raw),
       trendAdjustKcal: nextOffset,
       note: hint.message + floorNote(raw)
-    };
+    });
   }
 
   // in-range ou insufficient-data : formule + offset courant (offset inchangé).
-  const raw = formula + trendAdjustKcal;
-  return {
+  const raw = base + trendAdjustKcal;
+  return withRejected({
     targetKcal: Math.max(floorKcal, raw),
     source: hint.kind === 'in-range' ? 'in-range' : 'formula',
     maintenanceKcal: null,
@@ -474,7 +472,7 @@ export function computeAdaptiveTarget(
     deficitCapped: capped(raw),
     trendAdjustKcal,
     note: hint.message + floorNote(raw)
-  };
+  });
 }
 
 /* =========================================================================

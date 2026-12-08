@@ -88,11 +88,10 @@ export function CoachCard() {
     : 'border-border';
 
   // Pastille de STATUT (courte) + phrase de source (une ligne, en clair). Le cas « mesurée
-  // aberrante » (source formula + measuredImplausible) est distingué : cible = estimée.
+  // aberrante » (measuredImplausible) garde le statut de la balance qui pilote alors la cible.
   const status: { label: string; tone: PillTone } =
     paused ? { label: 'Pause', tone: 'brand' }
     : reco.source === 'measured' ? { label: 'Mesurée', tone: 'brand' }
-    : reco.measuredImplausible ? { label: 'Estimée', tone: 'warn' }
     : reco.source === 'trend-nudge' ? { label: 'Anti-stagnation', tone: 'warn' }
     : reco.source === 'in-range' ? { label: 'Dans la cible', tone: 'success' }
     : { label: 'Estimée', tone: 'muted' };
@@ -100,7 +99,7 @@ export function CoachCard() {
   const subtitle =
     paused ? 'Tenue à ta maintenance : tes pesées ne la font pas bouger.'
     : reco.source === 'measured' ? 'Calculée sur ta maintenance réellement mesurée.'
-    : reco.measuredImplausible ? 'Basée sur ta maintenance estimée (tes logs sont trop incomplets pour la mesurer).'
+    : reco.measuredImplausible ? "Tes logs donnent une maintenance trop basse pour s'y fier : ta cible suit ta balance."
     : reco.source === 'trend-nudge' ? 'Formule ajustée à ta tendance de poids.'
     : reco.source === 'in-range' ? 'Ton rythme est déjà dans la cible visée.'
     : 'Basée sur la formule de ta maintenance.';

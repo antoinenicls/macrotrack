@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-coach-stagnation',
+    title: 'Coach : fini les remontées à ta maintenance',
+    body: "Quand tes logs ne collent pas à ta balance, la cible suit ta tendance de poids au lieu de remonter d'un coup. La journée en cours ne fausse plus la mesure."
+  },
+  {
     id: '2026-12-08-repas-estime',
     title: 'Repas estimé : plus de fausse alerte',
     body: "Si ta journée reste dans ta cible, rien n'est retiré du reste du menu ni des jours suivants. Et un aliment remplacé pour un jour suit maintenant les ajustements du coach."

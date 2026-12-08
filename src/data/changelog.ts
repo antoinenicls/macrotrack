@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-repas-estime',
+    title: 'Repas estimé : plus de fausse alerte',
+    body: "Si ta journée reste dans ta cible, rien n'est retiré du reste du menu ni des jours suivants. Et un aliment remplacé pour un jour suit maintenant les ajustements du coach."
+  },
+  {
     id: '2026-12-08-courses-plan',
     title: 'Liste de courses : rien que ton plan',
     body: "Plus d'aliments mangés hors plan ni de galettes ajoutées d'office. Sans programme ? Indique tes séances dans « Séances prévues »."

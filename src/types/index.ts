@@ -32,6 +32,13 @@ export interface AddonFood {
   available: boolean;
 }
 
+/** Remplacement d'un aliment par un autre sur un repas d'un jour précis (cf. lib/trainingDay `DaySwap`). */
+export interface DaySwapRecord {
+  slot: import('./meal').MealSlot;
+  from: string;
+  to: string;
+}
+
 export interface AppSettings {
   id: 'app';
   /** "system" (suit l'OS, défaut), "dark", ou "light". */
@@ -84,7 +91,14 @@ export interface AppSettings {
    * Remplace `trainingDay` (une seule séance, aujourd'hui), encore relu pour ne rien perdre
    * puis retiré à la prochaine écriture. Les dates passées sont purgées.
    */
-  trainingDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; auto?: boolean }>;
+  trainingDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; auto?: boolean; swaps?: DaySwapRecord[] }>;
+  /**
+   * Remplacements d'aliments faits sur un jour SANS séance (« riz → pommes de terre ce
+   * soir »), par date, dans l'ordre. Ré-appliqués quand le coach recalcule le plan : un
+   * remplacement ne fige pas la journée sur l'ancienne cible. Les jours de séance gardent
+   * les leurs dans `trainingDays[date].swaps`. Les dates passées sont purgées.
+   */
+  daySwaps?: Record<string, DaySwapRecord[]>;
   /**
    * PROGRAMME d'entraînement : jours habituels (ISO, 1 = lundi … 7 = dimanche). Posés d'office
    * jusqu'à la fin de la semaine prochaine ; leur nombre est le PLAFOND de la semaine (on peut

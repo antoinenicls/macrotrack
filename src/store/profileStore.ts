@@ -12,10 +12,10 @@ import { MAX_CARRY_DAYS, applyCarryOver, carryOverFor, carrySettingsOf, planKcal
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { substituteRotationToAllowed } from '@/lib/foodSelection';
 import { usableFoodIds, isExcluded } from '@/lib/diet';
-import { applyFoodSwaps, swapInDayPlan } from '@/lib/swap';
+import { applyFoodSwaps, applyDaySwaps, swapInDayPlan } from '@/lib/swap';
 import { applyMealStructure } from '@/lib/mealStructure';
 import { injectAddonFoods } from '@/lib/addons';
-import { buildTrainingDayPlan, isTrainingDay, trainingDaysOf, canAddSession, programDatesToSchedule, programHorizonEnd, isoWeekday, weekStartKey, withSlotFrom, type TrainingDays } from '@/lib/trainingDay';
+import { buildTrainingDayPlan, isTrainingDay, trainingDaysOf, canAddSession, programDatesToSchedule, programHorizonEnd, isoWeekday, weekStartKey, withSlotFrom, type DaySwap, type TrainingDays } from '@/lib/trainingDay';
 import type { ShoppingState } from '@/lib/shoppingExtras';
 
 /**
@@ -296,18 +296,40 @@ const isProgramDay = (settings: FullSettings, date: string) =>
 
 /**
  * Après un ré-ajustement de la cible (rotation rebâtie) : les séances posées d'office par le
- * programme et jamais retouchées suivent la nouvelle cible, comme un jour normal. Celles
- * déclarées ou retouchées à la main gardent leurs quantités (boîtes du meal prep).
+ * programme suivent la nouvelle cible, comme un jour normal, remplacements d'aliments du
+ * jour ré-appliqués. Celles déclarées ou déplacées à la main, ou au meal prep fait, gardent
+ * leurs quantités (boîtes). Aujourd'hui aussi suit la cible tant que rien n'est coché.
  */
-function refreshAutoSessions(next: FullSettings, byId: (id: string) => Food | undefined): FullSettings {
+function refreshAutoSessions(
+  next: FullSettings,
+  byId: (id: string) => Food | undefined,
+  todayStarted = true
+): FullSettings {
   const today = todayKey();
   const days = trainingDaysOf(next, today);
   const planSnapshots = { ...(next.planSnapshots ?? {}) };
+  const follows = (date: string) => date > today || (date === today && !todayStarted);
   for (const [date, entry] of Object.entries(days)) {
-    if (date <= today || !entry.auto || entry.previous || isPrepped(next, date)) continue;
-    planSnapshots[date] = trainingPlan(templateWithoutSnapshot(date, next), next, byId);
+    if (!follows(date) || !entry.auto || entry.previous || isPrepped(next, date)) continue;
+    planSnapshots[date] = autoSessionPlan(date, next, byId, entry.swaps);
+  }
+  // Jours sans séance dont un aliment a été remplacé : nouveau plan, remplacements ré-appliqués.
+  // Pas un jour de recharge (plan du jour re-scalé exprès) ni au meal prep fait (boîtes).
+  for (const [date, swaps] of Object.entries(next.daySwaps ?? {})) {
+    if (!follows(date) || days[date] || isPrepped(next, date) || next.lastRefeedDate === date) continue;
+    planSnapshots[date] = applyDaySwaps(templateWithoutSnapshot(date, next), swaps, byId);
   }
   return { ...next, planSnapshots };
+}
+
+/** Plan d'une séance du programme : template du jour en séance, remplacements du jour ré-appliqués. */
+function autoSessionPlan(
+  date: string,
+  settings: FullSettings,
+  byId: (id: string) => Food | undefined,
+  swaps: DaySwap[] | undefined
+): PlanTemplateMeal[] {
+  return applyDaySwaps(trainingPlan(templateWithoutSnapshot(date, settings), settings, byId), swaps, byId);
 }
 
 export const useProfileStore = create<ProfileState>((set, get) => ({
@@ -537,7 +559,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Fige le plan d'aujourd'hui (valeurs courantes) AVANT d'appliquer le rescale, mais
     // uniquement si la journée est déjà entamée : sinon la nouvelle cible s'applique tout
     // de suite. `meals` est déjà chargé plus haut (signaux du coach).
-    const planSnapshots = freezeTodayPlan(settings, isTodayStarted(meals));
+    const todayStarted = isTodayStarted(meals);
+    const planSnapshots = freezeTodayPlan(settings, todayStarted);
     // Bascule en maintien : persiste déficit 0 + l'horodate (bilan hebdo + toast
     // l'annoncent). Si déjà basculé (goalReachedAt présent), on ne ré-écrit pas.
     // Suivi de la durée de sèche / prise continue (déclencheurs "diet break" et
@@ -576,7 +599,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
         ? { goalMode: 'maintain' as GoalMode, deficitKcal: 0, lossRatePctPerWeek: 0, gainRatePctPerWeek: 0, goalReachedAt: settings.goalReachedAt ?? now, recoveryStartedAt: undefined }
         : {}),
       ...(applyNudge ? { trendAdjustKcal: reco.trendAdjustKcal, lastAutoAdjustAt: now } : {})
-    }, byId);
+    }, byId, todayStarted);
     await settingsRepo.put(nextSettings);
     set({ profile: updated, settings: nextSettings });
 
@@ -617,8 +640,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     const scaled = buildScaledPlan(settings, fs.foods, fs.byId, targetKcal, macros.protein, macros.fat);
     // Idem : on ne fige la journée en cours que si elle est déjà entamée (sinon la
     // nouvelle cible s'applique immédiatement au menu du jour).
-    const planSnapshots = freezeTodayPlan(settings, isTodayStarted(await mealsRepo.all()));
-    const nextSettings: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId);
+    const todayStarted = isTodayStarted(await mealsRepo.all());
+    const planSnapshots = freezeTodayPlan(settings, todayStarted);
+    const nextSettings: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId, todayStarted);
     await settingsRepo.put(nextSettings);
     set({ profile: updated, settings: nextSettings });
   },
@@ -647,8 +671,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     const scaled = buildScaledPlan(settings, fs.foods, fs.byId, kcal, protein, fat);
     // On ne fige la journée en cours que si elle est entamée : sinon le changement de
     // sélection s'applique tout de suite au menu du jour (au lieu d'attendre demain).
-    const planSnapshots = freezeTodayPlan(settings, isTodayStarted(await mealsRepo.all()));
-    const next: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId);
+    const todayStarted = isTodayStarted(await mealsRepo.all());
+    const planSnapshots = freezeTodayPlan(settings, todayStarted);
+    const next: FullSettings = refreshAutoSessions({ ...settings, weeklyTemplates: scaled, planSnapshots }, fs.byId, todayStarted);
     await settingsRepo.put(next);
     set({ settings: next });
   },
@@ -781,10 +806,24 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Purge du passé au passage (même règle que le gel automatique).
     for (const d of Object.keys(planSnapshots)) if (d < today) delete planSnapshots[d];
     planSnapshots[dateKey] = next;
-    // Séance posée d'office et retouchée à la main : elle garde désormais ses quantités.
+    // Jour de séance : le remplacement est mémorisé pour être ré-appliqué quand le plan est
+    // recalculé (ré-ajustement du coach, meal prep décoché). La séance reste suivie par le
+    // coach : un remplacement ne la fige plus.
     const days = trainingDaysOf(settings, today);
-    const touched = days[dateKey]?.auto ? withTrainingDays(settings, { ...days, [dateKey]: { ...days[dateKey], auto: false } }) : settings;
-    await get().saveSettings({ ...touched, planSnapshots });
+    const entry = days[dateKey];
+    const swap = { slot, from: fromFoodId, to: to.id };
+    if (entry) {
+      await get().saveSettings({
+        ...withTrainingDays(settings, { ...days, [dateKey]: { ...entry, swaps: [...(entry.swaps ?? []), swap] } }),
+        planSnapshots
+      });
+      return;
+    }
+    // Jour sans séance : mémorisé à part (passé purgé au passage).
+    const daySwaps: Record<string, DaySwap[]> = {};
+    for (const [d, list] of Object.entries(settings.daySwaps ?? {})) if (d >= today) daySwaps[d] = list;
+    daySwaps[dateKey] = [...(daySwaps[dateKey] ?? []), swap];
+    await get().saveSettings({ ...settings, planSnapshots, daySwaps });
   },
 
   async autoRefeedForEstimate(overshootKcal) {
@@ -1016,7 +1055,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
           // Séance du programme : elle retrouve un plan calé sur la cible du moment.
           if (entry?.wasAuto) {
             trainingDays[date] = { ...t, auto: true };
-            planSnapshots[date] = trainingPlan(templateWithoutSnapshot(date, settings), settings, byId);
+            planSnapshots[date] = autoSessionPlan(date, settings, byId, t.swaps);
           }
         } else if (entry?.previous && !isTrainingDay(entry.previous)) planSnapshots[date] = entry.previous;
         else delete planSnapshots[date];

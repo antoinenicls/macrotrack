@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rebalanceForEstimates, pendingSlots, MAX_SHARE, DEFAULT_CARRY, carrySettingsOf, carryOverFor, carryPerDay, applyCarryOver, reduceTargets, planKcal } from '../estimateRebalance';
+import { rebalanceForEstimates, projectedDayKcal, pendingSlots, MAX_SHARE, DEFAULT_CARRY, carrySettingsOf, carryOverFor, carryPerDay, applyCarryOver, reduceTargets, planKcal } from '../estimateRebalance';
 import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS } from '../trainingDay';
 import { SEED_WEEKLY_ROTATION } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
@@ -96,6 +96,59 @@ describe('rebalanceForEstimates', () => {
     const out = rebalanceForEstimates(monday, dayWith('snack-gourmand' as EatenOutCategory), byId);
     const planned = itemsTotals(monday.find((m) => m.slot === 'dejeuner')!.items, byId).protein;
     expect(out.proteinGapG).toBe(Math.max(0, Math.round(planned - estimateFor('snack-gourmand').protein)));
+  });
+});
+
+describe('rebalanceForEstimates — plafonné au dépassement réel de la journée', () => {
+  /** Plan du jour figé trop bas (cas réel : ~400 kcal sous la cible). */
+  const low = (day: PlanTemplateMeal[]) => day.map((m) => ({
+    slot: m.slot,
+    items: m.items.map((it) => (flex(it.foodId) ? { ...it, grams: Math.round(it.grams * 0.4) } : it))
+  }));
+
+  it('plan du jour sous la cible : la journée reste dans la cible, rien à rogner ni à reporter', () => {
+    const plan = low(monday);
+    const meals = dayWith('main-cantine');
+    const target = kcalOf(monday);
+    // Sans cible : l'écart vs le déjeuner prévu (trop petit) passerait pour un surplus.
+    const raw = rebalanceForEstimates(plan, meals, byId);
+    expect(raw.deltaKcal).toBeGreaterThan(0);
+    // Avec la cible : la journée projetée tient dedans → aucun ajustement.
+    expect(projectedDayKcal(plan, meals, byId)).toBeLessThan(target);
+    const out = rebalanceForEstimates(plan, meals, byId, target);
+    expect(out.deltaKcal).toBe(raw.deltaKcal); // l'écart vs prévu reste affiché tel quel
+    expect(out.adjustedSlots).toEqual([]);
+    expect(out.uncompensatedKcal).toBe(0);
+    expect(out.plan).toBe(plan);
+  });
+
+  it('tous les repas déjà mangés (rien à recaler) : seul le vrai dépassement est reporté', () => {
+    const plan = low(monday);
+    const eaten: Meal[] = plan
+      .filter((m) => m.slot !== 'dejeuner')
+      .map((m) => ({ id: m.slot, date: 'd', slot: m.slot, createdAt: 0, items: m.items.map((it) => ({ ...it, fromTemplate: true })) }));
+    const lunch = dayWith('main-fastfood', [])[1];
+    const meals = [...eaten, lunch];
+    const projected = projectedDayKcal(plan, meals, byId);
+    const target = projected - 120; // la journée dépasse de 120 kcal
+    const out = rebalanceForEstimates(plan, meals, byId, target);
+    expect(out.deltaKcal).toBeGreaterThan(120);
+    expect(Math.abs(out.uncompensatedKcal - 120)).toBeLessThanOrEqual(1);
+  });
+
+  it('plan au niveau de la cible : même résultat qu\'avant', () => {
+    const meals = dayWith('main-copieux');
+    const a = rebalanceForEstimates(monday, meals, byId);
+    const b = rebalanceForEstimates(monday, meals, byId, kcalOf(monday));
+    expect(b.plan).toEqual(a.plan);
+    expect(b.uncompensatedKcal).toBe(a.uncompensatedKcal);
+  });
+
+  it('jour de recharge (plan au-dessus de la cible) : la référence est le plan', () => {
+    const meals = dayWith('main-copieux');
+    const a = rebalanceForEstimates(monday, meals, byId);
+    const b = rebalanceForEstimates(monday, meals, byId, kcalOf(monday) - 500);
+    expect(b.plan).toEqual(a.plan);
   });
 });
 

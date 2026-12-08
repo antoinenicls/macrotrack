@@ -116,3 +116,59 @@ describe('programme + meal prep', () => {
     expect(await store.getState().applyTraining('2026-12-06')).toBe('full');
   });
 });
+
+describe('remplacement « juste ce jour-là » : le jour suit toujours le coach', () => {
+  /** Premier féculent d'un repas, et un autre féculent de la base pour le remplacer. */
+  async function pickSwap(plan: PlanTemplateMeal[] | undefined, s: PlanTemplateMeal['slot']) {
+    const { useFoodsStore } = await import('@/store/foodsStore');
+    const fs = useFoodsStore.getState();
+    const items = plan?.find((m) => m.slot === s)?.items ?? [];
+    const from = items.find((it) => fs.byId(it.foodId)?.category === 'glucide')!.foodId;
+    const to = fs.foods.find((f) => f.category === 'glucide' && f.id !== from && !items.some((it) => it.foodId === f.id))!;
+    return { from, to };
+  }
+  const ids = (plan: PlanTemplateMeal[] | undefined, s: PlanTemplateMeal['slot']) =>
+    (plan?.find((m) => m.slot === s)?.items ?? []).map((it) => it.foodId);
+
+  it('jour de séance : le remplacement ne fige plus la séance, il suit un nouveau calcul de cible', async () => {
+    const store = await boot();
+    const { a, isoA } = nextPair();
+    await store.getState().setTrainingProgram([isoA]);
+    let s = store.getState().settings!;
+    const { from, to } = await pickSwap(s.planSnapshots?.[a], 'diner');
+
+    await store.getState().swapForDay(a, 'diner', from, to);
+    s = store.getState().settings!;
+    expect(s.trainingDays?.[a]?.auto).toBe(true);
+    expect(s.trainingDays?.[a]?.swaps).toEqual([{ slot: 'diner', from, to: to.id }]);
+    const before = slot(s.planSnapshots?.[a], 'diner');
+
+    await store.getState().applyTargetKcal(store.getState().profile!.targetKcal! - 300);
+    s = store.getState().settings!;
+    expect(hasBlock(s.planSnapshots?.[a])).toBe(true);
+    expect(ids(s.planSnapshots?.[a], 'diner')).toContain(to.id);
+    expect(ids(s.planSnapshots?.[a], 'diner')).not.toContain(from);
+    expect(slot(s.planSnapshots?.[a], 'diner')).not.toBe(before); // quantités recalculées
+  });
+
+  it('jour sans séance : le remplacement est gardé et suit un nouveau calcul de cible', async () => {
+    const store = await boot();
+    const { b } = nextPair();
+    let s = store.getState().settings!;
+    const { getTemplateForDate } = await import('@/lib/templates');
+    const { from, to } = await pickSwap(getTemplateForDate(b, s), 'diner');
+
+    await store.getState().swapForDay(b, 'diner', from, to);
+    s = store.getState().settings!;
+    expect(s.daySwaps?.[b]).toEqual([{ slot: 'diner', from, to: to.id }]);
+    const before = slot(s.planSnapshots?.[b], 'diner');
+
+    await store.getState().applyTargetKcal(store.getState().profile!.targetKcal! - 300);
+    s = store.getState().settings!;
+    expect(ids(s.planSnapshots?.[b], 'diner')).toContain(to.id);
+    expect(ids(s.planSnapshots?.[b], 'diner')).not.toContain(from);
+    expect(slot(s.planSnapshots?.[b], 'diner')).not.toBe(before);
+    // Les autres repas du jour sont ceux de la nouvelle rotation.
+    expect(slot(s.planSnapshots?.[b], 'dejeuner')).toBe(slot(s.weeklyTemplates?.['2'], 'dejeuner'));
+  });
+});

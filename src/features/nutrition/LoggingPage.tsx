@@ -178,7 +178,9 @@ export function LoggingPage() {
   const carryIn = carryOverFor(date, settings?.estimateSurplus, dayKcal, carry, !!settings?.prepDays?.[date]);
   const targets = baseTargets ? reduceTargets(baseTargets, carryIn) : null;
   // Repas estimé (non pesé) : les repas restants se recalent pour garder la journée sur sa cible.
-  const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId), meals, byId);
+  // Plafonné au dépassement réel de la journée : un plan du jour sous la cible ne fait ni
+  // rogner le dîner ni reporter un surplus qui n'existe pas.
+  const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId), meals, byId, targets?.kcal);
 
   // Mémorise le surplus non compensable du jour affiché pour le reporter sur les suivants.
   // Seulement une fois le log de CE jour et les aliments chargés (sinon surplus faussé).

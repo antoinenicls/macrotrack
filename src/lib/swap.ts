@@ -178,6 +178,24 @@ export function applyFoodSwaps(
  * « juste aujourd'hui » : on écrit le résultat dans le plan figé de la date, sans
  * toucher à la rotation.
  */
+/**
+ * Ré-applique, dans l'ordre, les remplacements faits sur un jour à son plan recalculé.
+ * Un remplacement dont l'aliment d'origine n'est plus au menu (ou dont la cible n'existe
+ * plus) est simplement ignoré.
+ */
+export function applyDaySwaps(
+  plan: PlanTemplateMeal[],
+  swaps: ReadonlyArray<{ slot: PlanTemplateMeal['slot']; from: string; to: string }> | undefined,
+  foodById: (id: string) => Food | undefined
+): PlanTemplateMeal[] {
+  let out = plan;
+  for (const s of swaps ?? []) {
+    const to = foodById(s.to);
+    if (to) out = swapInDayPlan(out, s.slot, s.from, to, foodById);
+  }
+  return out;
+}
+
 export function swapInDayPlan(
   plan: PlanTemplateMeal[],
   slot: PlanTemplateMeal['slot'],

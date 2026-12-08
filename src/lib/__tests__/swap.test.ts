@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { equivalentGrams, swapCookedFlag, swapCandidates, applyFoodSwaps, swapInDayPlan } from '@/lib/swap';
+import { equivalentGrams, swapCookedFlag, swapCandidates, applyFoodSwaps, swapInDayPlan, applyDaySwaps } from '@/lib/swap';
 import { SEED_FOODS } from '@/data/seedFoods';
 import { macrosForItem } from '@/lib/nutrition';
 import type { Food, PlanTemplateMeal } from '@/types';
@@ -203,5 +203,32 @@ describe('swapInDayPlan — remplacement ponctuel', () => {
     const thons = out[0].items.filter((it) => it.foodId === 'thon-naturel');
     expect(thons).toHaveLength(1);
     expect(thons[0].grams).toBe(Math.round((swapG + 130) * 10) / 10);
+  });
+});
+
+describe('applyDaySwaps — remplacements d\'un jour ré-appliqués au plan recalculé', () => {
+  const day: PlanTemplateMeal[] = [
+    { slot: 'diner', items: [{ foodId: 'riz-blanc-sec', grams: 160, cooked: true }, { foodId: 'poulet-blanc-cru', grams: 100, cooked: true }] }
+  ];
+
+  it('rejoue les remplacements dans l\'ordre', () => {
+    const out = applyDaySwaps(day, [
+      { slot: 'diner', from: 'riz-blanc-sec', to: 'pomme-de-terre-cru' },
+      { slot: 'diner', from: 'pomme-de-terre-cru', to: 'pates-completes-sec' }
+    ], byId);
+    expect(out[0].items.map((it) => it.foodId)).toEqual(['pates-completes-sec', 'poulet-blanc-cru']);
+  });
+
+  it('suit la nouvelle quantité : un plan recalculé plus copieux donne un remplaçant plus copieux', () => {
+    const swaps = [{ slot: 'diner' as const, from: 'riz-blanc-sec', to: 'pomme-de-terre-cru' }];
+    const small = applyDaySwaps(day, swaps, byId)[0].items[0].grams;
+    const bigger = applyDaySwaps([{ slot: 'diner', items: [{ foodId: 'riz-blanc-sec', grams: 240, cooked: true }] }], swaps, byId)[0].items[0].grams;
+    expect(bigger).toBeGreaterThan(small);
+  });
+
+  it('ignore un remplacement devenu sans objet', () => {
+    expect(applyDaySwaps(day, [{ slot: 'diner', from: 'lentilles-seches', to: 'pomme-de-terre-cru' }], byId)).toEqual(day);
+    expect(applyDaySwaps(day, [{ slot: 'diner', from: 'riz-blanc-sec', to: 'inconnu' }], byId)).toEqual(day);
+    expect(applyDaySwaps(day, undefined, byId)).toBe(day);
   });
 });

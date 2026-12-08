@@ -239,7 +239,7 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
             avec la quantité déjà calculée pour ne pas dérégler ta journée.
           </p>
           <Bullets items={[
-            <><B>Juste aujourd'hui</B> : le menu d'origine revient demain.</>,
+            <><B>Juste aujourd'hui</B> (ou ce jour-là) : le menu d'origine revient le lendemain. Si le coach recalcule ta cible, ce jour la suit, remplacement gardé.</>,
             <><B>Toujours, dans toute ma rotation</B> : l'échange vaut pour toute ta semaine et survit aux recalculs du coach.</>
           ]} />
           <Note>
@@ -267,7 +267,7 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
               Les repas pas encore entamés se <B>recalent</B> pour garder ta journée sur sa cible, en
               jouant seulement sur les féculents et le gras :
             </p>
-            <p>• Tu as mangé <B>plus</B> que prévu : ils baissent, jamais sous 60 % de leur portion.</p>
+            <p>• Tu as mangé <B>plus</B> que prévu et ta journée dépasse sa cible : ils baissent, jamais sous 60 % de leur portion. Si elle reste dans la cible, rien ne bouge.</p>
             <p>• Tu as mangé <B>moins</B> : ils remontent de la moitié de l'écart (20 % de plus au maximum).</p>
             <p>• Les <B>protéines ne bougent pas</B>. Un message te prévient si le repas estimé en apportait moins que prévu.</p>
           </Callout>
@@ -323,7 +323,7 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
             </p>
           </Callout>
           <Note>
-            Cumulable avec un jour de recharge. Une séance déclarée ou retouchée à la main garde
+            Cumulable avec un jour de recharge. Une séance déclarée ou déplacée à la main garde
             les quantités du moment, celles de tes boîtes. Sans programme, indique tes séances dans
             « Séances prévues » de la liste de courses pour y ajouter leur collation.
           </Note>

@@ -87,10 +87,19 @@ export function pendingSlots(plan: PlanTemplateMeal[], meals: Meal[], slot: Meal
     .map((m) => m.slot);
 }
 
+/**
+ * `targetKcal` (cible du jour) : un repas plus lourd que prévu n'est compensé (et son surplus
+ * reporté) qu'à hauteur du dépassement RÉEL de la journée. L'écart « estimé − prévu » se
+ * mesure au repas prévu ; si le plan du jour était lui-même sous la cible, la journée peut
+ * rester dans la cible malgré l'écart : rien à retirer au dîner ni aux jours suivants. La
+ * référence est la plus haute de la cible et du plan (un jour de recharge prévoit exprès
+ * plus que la cible). Sans `targetKcal`, l'écart est compensé en entier.
+ */
 export function rebalanceForEstimates(
   plan: PlanTemplateMeal[],
   meals: Meal[],
-  byId: (id: string) => Food | undefined
+  byId: (id: string) => Food | undefined,
+  targetKcal?: number
 ): EstimateRebalance {
   const none: EstimateRebalance = { plan, deltaKcal: 0, adjustedKcal: 0, uncompensatedKcal: 0, proteinGapG: 0, adjustedSlots: [] };
   const estimated = meals.filter((m) => m.items.some((it) => it.estimate));
@@ -116,9 +125,13 @@ export function rebalanceForEstimates(
     eligible.has(slot) && !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
   const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it.foodId))), byId).kcal;
 
-  const wanted = deltaKcal > 0 ? -deltaKcal : -deltaKcal * UNDER_COMPENSATION;
+  // Surplus à résorber : l'écart, plafonné au dépassement de la journée si la cible est connue.
+  const excess = deltaKcal > 0 && targetKcal != null
+    ? Math.max(0, Math.min(deltaKcal, projectedDayKcal(plan, meals, byId) - Math.max(targetKcal, planKcal(plan, byId))))
+    : Math.max(0, deltaKcal);
+  const wanted = deltaKcal > 0 ? -excess : -deltaKcal * UNDER_COMPENSATION;
   if (flexKcal <= 0 || Math.abs(wanted) < MIN_ADJUST_KCAL) {
-    return { ...result, uncompensatedKcal: Math.max(0, result.deltaKcal) };
+    return { ...result, uncompensatedKcal: Math.round(excess) };
   }
   const share = Math.min(MAX_SHARE, Math.max(MIN_SHARE, 1 + wanted / flexKcal));
 
@@ -139,9 +152,24 @@ export function rebalanceForEstimates(
     ...result,
     plan: next,
     adjustedKcal,
-    uncompensatedKcal: deltaKcal > 0 ? Math.max(0, Math.round(deltaKcal + adjustedKcal)) : 0,
+    uncompensatedKcal: deltaKcal > 0 ? Math.max(0, Math.round(excess + adjustedKcal)) : 0,
     adjustedSlots: plan.map((m) => m.slot).filter((s) => adjustedSlots.has(s))
   };
+}
+
+/**
+ * Calories de la journée telle qu'elle se dessine : tout ce qui est logué, plus le plan
+ * (recalé) des créneaux où rien n'est encore logué.
+ */
+export function projectedDayKcal(
+  plan: PlanTemplateMeal[],
+  meals: Meal[],
+  byId: (id: string) => Food | undefined
+): number {
+  const logged = sumMacros(meals.flatMap((m) => m.items).map((it) => macrosForItem(byId(it.foodId), it))).kcal;
+  const loggedSlots = new Set(meals.filter((m) => m.items.length > 0).map((m) => m.slot));
+  const rest = itemsTotals(plan.filter((m) => !loggedSlots.has(m.slot)).flatMap((m) => m.items), byId).kcal;
+  return logged + rest;
 }
 
 /** Calories totales d'un plan. */

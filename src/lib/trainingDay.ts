@@ -35,13 +35,26 @@ export const PRE_WORKOUT_ITEMS: PlanTemplateMeal['items'] = [
 /**
  * Séances déclarées, par date. `previous` = plan figé de ce jour AVANT la séance (absent =
  * le template du jour), restauré à l'annulation. `auto` = posée d'office par le programme
- * (jours habituels) et jamais retouchée : son plan suit alors les ré-ajustements du coach.
- * Une séance déclarée ou retouchée à la main garde au contraire les quantités du moment,
- * celles des boîtes du meal prep.
+ * (jours habituels) : son plan suit alors les ré-ajustements du coach. Une séance déclarée
+ * ou déplacée à la main, ou dont le meal prep est fait, garde au contraire les quantités du
+ * moment, celles des boîtes.
+ *
+ * `swaps` = remplacements d'aliments faits sur ce jour (« riz → pommes de terre »), dans
+ * l'ordre. Ils sont ré-appliqués quand le plan est recalculé : un simple remplacement ne
+ * fige plus la journée (avant, il la sortait du suivi du coach, et le jour pouvait rester
+ * des centaines de kcal sous la cible).
  */
 export interface TrainingEntry {
   previous?: PlanTemplateMeal[];
   auto?: boolean;
+  swaps?: DaySwap[];
+}
+
+/** Remplacement d'un aliment par un autre sur un repas d'un jour précis. */
+export interface DaySwap {
+  slot: PlanTemplateMeal['slot'];
+  from: string;
+  to: string;
 }
 export type TrainingDays = Record<string, TrainingEntry>;
 

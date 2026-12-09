@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { estimateMaintenance, computeAdaptiveTarget, buildWeeklyReview, dietBreakStatus, miniCutStatus, refeedGuidance, lastRecharge, shouldAutoRefeed, recoveryStatus, referenceTdeeForDrop, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
-import { tdee, bmr, minSafeKcal, muscleSafeFloorKcal, recommendedGainRange } from '@/lib/nutrition';
+import { tdee, bmr, minSafeKcal, muscleSafeFloorKcal, recommendedGainRange, carbFloorKcal, proteinTargetG, fatTargetG, MIN_CARBS_G } from '@/lib/nutrition';
 import { ACTIVITY_FACTORS } from '@/types';
 import { dayKey, subDays } from '@/lib/dates';
 import {
@@ -207,13 +207,18 @@ describe('computeAdaptiveTarget — garde-fous', () => {
     expect(r.targetKcal).toBe(2700);
   });
 
+  // Profil aux macros légères (32 % MG, lipides 0,5 g/kg) : son plancher « menu tenable »
+  // (~1470) reste sous l'absolu, pour isoler le plancher BMR / absolu.
+  const LIGHT = profileWith({ fatPerKg: 0.5, bodyFatPct: 32, proteinPerKg: 1.6 });
+
   it('PLANCHER BMR DÉSACTIVÉ : cible clampée au plancher ABSOLU (1500), pas au BMR', () => {
     const meals = mealSeries({ days: 14, kcal: 2450 });
     const weights = weightSeries({ days: 14, startKg: 85, kgPerWeek: 0 });
-    // 2450 - 1000 = 1450 < 1500 (plancher absolu) mais < 1928 (BMR). allowBelowBmr=true
+    // 2450 - 1000 = 1450 < 1500 (plancher absolu) et < BMR. allowBelowBmr=true
     // (10e arg) → on plancherait à l'absolu, pas au BMR.
-    const r = computeAdaptiveTarget(BASE_PROFILE, 1000, 0, meals, foodById, weights, undefined, true, 'cut', true);
-    expect(r.targetKcal).toBe(minSafeKcal(BASE_PROFILE, { allowBelowBmr: true }));
+    expect(carbFloorKcal(LIGHT, 1000)).toBeLessThan(1500);
+    const r = computeAdaptiveTarget(LIGHT, 1000, 0, meals, foodById, weights, undefined, true, 'cut', true);
+    expect(r.targetKcal).toBe(minSafeKcal(LIGHT, { allowBelowBmr: true }));
     expect(r.targetKcal).toBe(1500);
     expect(r.note).toMatch(/Plancher absolu/);
   });
@@ -221,9 +226,23 @@ describe('computeAdaptiveTarget — garde-fous', () => {
   it('PLANCHER BMR DÉSACTIVÉ : cible entre BMR et absolu passe (déficit modéré)', () => {
     const meals = mealSeries({ days: 14, kcal: 2450 });
     const weights = weightSeries({ days: 14, startKg: 85, kgPerWeek: 0 });
-    // 2450 - 600 = 1850 : sous le BMR (1928) mais au-dessus de l'absolu (1500).
-    const r = computeAdaptiveTarget(BASE_PROFILE, 600, 0, meals, foodById, weights, undefined, true, 'cut', true);
-    expect(r.targetKcal).toBe(1850); // non clampé — descend sous le BMR comme autorisé
+    // 2450 - 850 = 1600 : sous le BMR mais au-dessus de l'absolu (1500).
+    expect(bmr(LIGHT)).toBeGreaterThan(1600);
+    const r = computeAdaptiveTarget(LIGHT, 850, 0, meals, foodById, weights, undefined, true, 'cut', true);
+    expect(r.targetKcal).toBe(1600); // non clampé — descend sous le BMR comme autorisé
+  });
+
+  it('PLANCHER MENU TENABLE : jamais assez bas pour priver le menu de ses 130 g de glucides, même BMR désactivé', () => {
+    const meals = mealSeries({ days: 14, kcal: 2450 });
+    const weights = weightSeries({ days: 14, startKg: 85, kgPerWeek: 0 });
+    const r = computeAdaptiveTarget(BASE_PROFILE, 1000, 0, meals, foodById, weights, undefined, true, 'cut', true);
+    const floor = carbFloorKcal(BASE_PROFILE, 1000);
+    expect(floor).toBeGreaterThan(1500);
+    expect(r.targetKcal).toBe(floor);
+    // Les macros qui en découlent laissent bien 130 g de glucides.
+    const p = proteinTargetG(BASE_PROFILE, 1000), f = fatTargetG(BASE_PROFILE, r.targetKcal);
+    expect(Math.round((r.targetKcal - p * 4 - f * 9) / 4)).toBeGreaterThanOrEqual(MIN_CARBS_G - 1);
+    expect(r.note).toMatch(/glucides/);
   });
 });
 
@@ -713,12 +732,14 @@ describe('computeAdaptiveTarget — plausibilité de la maintenance mesurée', (
     // Avant : la cible remontait à « théorique − déficit », soit la maintenance réelle.
     const meals = mealSeries({ days: 21, kcal: 1900 });
     const weights = weightSeries({ days: 21, startKg: 85, kgPerWeek: 0 });
-    const deficit = 625;
-    const r = computeAdaptiveTarget(BASE_PROFILE, deficit, -600, meals, foodById, weights, undefined, true, 'cut', true);
+    const deficit = 300;
+    const p = profileWith({ fatPerKg: 0.5, bodyFatPct: 30 }); // planchers hors jeu
+    const r = computeAdaptiveTarget(p, deficit, -600, meals, foodById, weights, undefined, true, 'cut', true);
     expect(r.measuredImplausible).toBe(true);
     expect(r.trendAdjustKcal).toBe(-600);
     expect(r.nudgeKcal).toBe(0); // offset en butée : rien de plus n'est appliqué
-    expect(r.targetKcal).toBe(Math.max(r.floorKcal, Math.round(bmr(BASE_PROFILE) * 1.5) - deficit - 600));
+    expect(r.targetKcal).toBe(Math.round(bmr(p) * 1.5) - deficit - 600);
+    expect(r.targetKcal).toBeGreaterThan(r.floorKcal);
     expect(r.targetKcal).toBeLessThan(1900);
     expect(r.note).toMatch(/trop basse pour s'y fier/);
   });

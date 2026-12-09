@@ -3,7 +3,7 @@ import type { GoalMode, Profile, PlanTemplateMeal, Meal, FoodTag, MealSlot } fro
 import { profileRepo, settingsRepo } from '@/services/repositories';
 import type { FullSettings } from '@/services/repositories/settingsRepo';
 import type { Food } from '@/types';
-import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, bmr, tdee } from '@/lib/nutrition';
+import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, carbFloorKcal, bmr, tdee } from '@/lib/nutrition';
 import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, lastRecharge, shouldAutoRefeed, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { smoothedCurrentKg, smoothedBodyFatPct } from '@/lib/trend';
 import { getTemplateForDate } from '@/lib/templates';
@@ -617,7 +617,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Plancher de préservation musculaire (formule TDEE comme maintenance de référence) :
     // même garde-fou anti-fonte musculaire que la cible adaptative.
     const floor = muscleSafeFloorKcal(profile, Math.round(tdee(profile)), { allowBelowBmr: settings.allowBelowBmr ?? false });
-    const targetKcal = Math.max(floor, Math.round(kcal));
+    // Même plancher « menu tenable » que le coach, calculé sur le déficit visé.
+    const wantedDeficit = Math.max(0, Math.round(tdee(profile)) - Math.round(kcal));
+    const targetKcal = Math.max(floor, carbFloorKcal(profile, wantedDeficit), Math.round(kcal));
     // Déficit implicite (maintenance − cible) pour calibrer les protéines sur la
     // masse maigre, comme dans recalcTargetsFromWeight.
     const impliedDeficit = Math.max(0, Math.round(tdee(profile)) - targetKcal);

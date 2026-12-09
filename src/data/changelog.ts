@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-cible-menu',
+    title: "L'Accueil suit ton menu",
+    body: "Tout cocher dans Repas fait 100 % sur l'Accueil. Et le coach ne descend plus assez bas pour vider ton menu de ses féculents."
+  },
+  {
     id: '2026-12-08-coach-stagnation',
     title: 'Coach : fini les remontées à ta maintenance',
     body: "Quand tes logs ne collent pas à ta balance, la cible suit ta tendance de poids au lieu de remonter d'un coup. La journée en cours ne fausse plus la mesure."

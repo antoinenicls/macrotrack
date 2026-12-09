@@ -47,9 +47,18 @@ export function DashboardPage() {
 
   if (!profile || !settings) return null;
 
-  // Cible du jour allégée d'un éventuel report de repas estimé (cf. lib/estimateRebalance).
-  const carryIn = carryOverFor(todayKey(), settings.estimateSurplus, planKcal(getTemplateForDate(todayKey(), settings), byId), carrySettingsOf(settings), !!settings.prepDays?.[todayKey()]);
-  const targets = reduceTargets(effectiveTargets(profile), carryIn);
+  // Cible du jour = le MENU du jour : tout cocher dans Repas fait 100 %, même quand ce menu
+  // ne suit pas la cible du coach (journée déjà entamée ou meal prep à un changement de
+  // cible, recharge). Repli sur la cible du profil sans menu. Allégée d'un éventuel report
+  // de repas estimé (cf. lib/estimateRebalance).
+  const dayPlan = getTemplateForDate(todayKey(), settings);
+  const planItems = dayPlan.flatMap((m) => m.items);
+  const planTotals = sumMacros(planItems.map((it) => macrosForItem(byId(it.foodId), it)));
+  const dayTargets = planItems.length > 0
+    ? { kcal: Math.round(planTotals.kcal), protein: Math.round(planTotals.protein), fat: Math.round(planTotals.fat), carbs: Math.round(planTotals.carbs) }
+    : effectiveTargets(profile);
+  const carryIn = carryOverFor(todayKey(), settings.estimateSurplus, planKcal(dayPlan, byId), carrySettingsOf(settings), !!settings.prepDays?.[todayKey()]);
+  const targets = reduceTargets(dayTargets, carryIn);
   const remaining = Math.max(0, targets.kcal - totals.kcal);
 
   return (

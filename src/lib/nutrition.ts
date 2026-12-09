@@ -149,6 +149,26 @@ export function fatTargetG(p: Pick<Profile, 'weightKg' | 'fatPerKg'>, targetKcal
   return Math.round(Math.max(setting, floorPerKg, floorPctKcal));
 }
 
+/**
+ * Glucides minimum d'un menu tenable (g/jour), apport de référence pour le cerveau (ANC/RDA
+ * 130 g). Les fruits, légumes et laitiers du menu en apportent déjà ~80 g à eux seuls : sous
+ * ce seuil, le solveur réduit féculents et flocons à 1 g et la journée rate quand même sa
+ * cible.
+ */
+export const MIN_CARBS_G = 130;
+
+/**
+ * Plancher « menu tenable » : protéines et lipides visés + MIN_CARBS_G de glucides. Il ne
+ * dépend PAS de `allowBelowBmr` : ce n'est pas un garde-fou de santé qu'on peut assumer de
+ * lever, mais la limite sous laquelle aucun menu ne peut atteindre la cible.
+ */
+export function carbFloorKcal(
+  p: Pick<Profile, 'weightKg' | 'bodyFatPct' | 'proteinPerKg' | 'fatPerKg'>,
+  deficitKcal: number
+): number {
+  return Math.round(proteinTargetG(p, deficitKcal) * 4 + fatTargetG(p, 0) * 9 + MIN_CARBS_G * 4);
+}
+
 export type RateLevel = 'high' | 'moderate' | 'low';
 export interface RateRange {
   /** Rythme de perte recommandé (% du poids corporel / semaine). */

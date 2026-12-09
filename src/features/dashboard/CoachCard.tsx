@@ -10,6 +10,9 @@ import { useLogStore } from '@/store/logStore';
 import { estimateMaintenance, computeAdaptiveTarget, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { trendStats, smoothedBodyFatPct } from '@/lib/trend';
 import { fmtKcal, fmtDelta } from '@/lib/format';
+import { todayKey } from '@/lib/dates';
+import { getTemplateForDate } from '@/lib/templates';
+import { planKcal } from '@/lib/estimateRebalance';
 
 const KCAL_PER_KG = 7700;
 
@@ -75,6 +78,12 @@ export function CoachCard() {
   );
   // La cible réellement appliquée à la diète (ce que tu suis aujourd'hui).
   const applied = profile.targetKcal ?? reco.targetKcal;
+  // Menu du jour figé sur une ancienne cible (journée entamée ou préparée au moment du
+  // changement) : l'Accueil suit ce menu, on dit pourquoi il diffère de la cible.
+  const today = todayKey();
+  const todayPlanKcal = planKcal(getTemplateForDate(today, settings), byId);
+  const todayPlanLags = !settings.dietPaused && settings.lastRefeedDate !== today && todayPlanKcal > 0
+    && Math.abs(todayPlanKcal - applied) > 100;
   // Doit refléter EXACTEMENT la condition de déclenchement de recalcTargetsFromWeight
   // dans weightStore (`settings?.adaptiveTargets` truthy).
   const autoOn = !!settings.adaptiveTargets;
@@ -135,6 +144,7 @@ export function CoachCard() {
           {!paused && reco.source !== 'measured' && offset !== 0 && (
             <span> Dont {offset > 0 ? '+' : ''}{offset} kcal d’ajustement anti-stagnation.</span>
           )}
+          {todayPlanLags && <span> Menu du jour déjà entamé ou préparé : elle s’applique aux jours suivants.</span>}
         </p>
       </div>
 

@@ -7,7 +7,7 @@ import {
 import type { AppSettings, Food, GoalMode, Meal, Profile, WeightEntry } from '@/types';
 import { ACTIVITY_FACTORS, ACTIVITY_LABEL } from '@/types';
 import {
-  bmr, tdee, effectiveTargets, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, fatTargetG,
+  bmr, tdee, effectiveTargets, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, fatTargetG, carbFloorKcal, MIN_CARBS_G,
   recommendedRateRange, recommendedGainRange
 } from '@/lib/nutrition';
 import {
@@ -834,6 +834,7 @@ trop lent → −150 kcal/j | trop rapide → +150 kcal/j`}</Formula>
           <p>La sécurité passe avant la vitesse. Ces garde-fous s'appliquent à chaque décision :</p>
           <Formula>{`Plancher calorique : ≥ ${fmtKcal(minSafeKcal(profile, { allowBelowBmr: c.allowBelowBmr }))}  ${c.allowBelowBmr ? '(plancher absolu)' : '(ton BMR)'}
 Plancher lipidique : ≥ ${c.fatFloor} g
+Plancher glucides (sèche) : ≥ ${MIN_CARBS_G} g  (≈ ${fmtKcal(carbFloorKcal(profile, Math.max(0, c.deficit)))})
 Rythme max (sèche) : ≤ 1 %/sem  (≈ ${(0.01 * profile.weightKg).toFixed(2)} kg/sem)
 Rythme max (prise) : ≤ ~0,75 %/sem (≈ ${(0.0075 * profile.weightKg).toFixed(2)} kg/sem)`}</Formula>
           <Note>
@@ -843,7 +844,7 @@ Rythme max (prise) : ≤ ~0,75 %/sem (≈ ${(0.0075 * profile.weightKg).toFixed(
           </Note>
           <Note>
             Le plancher BMR est désactivable pour un utilisateur averti, mais jamais le plancher absolu
-            de {fmtKcal(c.absoluteFloor)}.
+            de {fmtKcal(c.absoluteFloor)}, ni celui des glucides : plus bas, ton menu n'aurait plus de féculents.
           </Note>
         </>
       )

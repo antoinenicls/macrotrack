@@ -1,6 +1,6 @@
 import type { Food, GoalMode, MacroTargets, Meal, Profile, Sex, WeightEntry } from '@/types';
 import { ACTIVITY_FACTORS } from '@/types';
-import { macrosForItem, bmr, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, computeMacrosFromGrams, recommendedRateRange, type RateLevel } from './nutrition';
+import { macrosForItem, bmr, minSafeKcal, muscleSafeFloorKcal, carbFloorKcal, MIN_CARBS_G, maxDeficitFraction, computeMacrosFromGrams, recommendedRateRange, type RateLevel } from './nutrition';
 import { buildTrend, adjustmentHint, weightedOlsSlopePerDay, trendStats, projectGoal } from './trend';
 import { lastNDays, differenceInCalendarDays, parseDayKey, addDays, dayKey, todayKey } from './dates';
 
@@ -365,9 +365,13 @@ export function computeAdaptiveTarget(
   // qu'une fraction (indexée sur le %MG) du maintien, ce qui la tient à distance du BMR.
   // Hors sèche : plancher BMR / absolu classique. La cible n'est JAMAIS prescrite sous ce
   // seuil, peu importe le déficit ou les ajustements cumulés.
+  // En sèche s'y ajoute le plancher « menu tenable » (cf. carbFloorKcal) : sans lui, une cible
+  // à 1500 kcal avec 163 g de protéines et 65 g de lipides ne laissait que 67 g de glucides,
+  // et le menu tombait à 1 g de féculents sans même atteindre la cible.
+  const carbFloor = mode === 'cut' ? carbFloorKcal(profile, Math.max(0, deficitKcal)) : 0;
   const floorKcal =
     mode === 'cut'
-      ? muscleSafeFloorKcal(profile, maintenanceForFloor, { allowBelowBmr })
+      ? Math.max(muscleSafeFloorKcal(profile, maintenanceForFloor, { allowBelowBmr }), carbFloor)
       : minSafeKcal(profile, { allowBelowBmr });
 
   // Quand le plancher mord, on ne coupe pas davantage : on suggère d'augmenter la dépense
@@ -375,6 +379,9 @@ export function computeAdaptiveTarget(
   // la maintenance : le plancher ne peut pas mordre (note vide).
   const floorNote = (raw: number) => {
     if (mode !== 'cut' || raw >= floorKcal) return '';
+    if (carbFloor > muscleSafeFloorKcal(profile, maintenanceForFloor, { allowBelowBmr })) {
+      return ` Cible tenue à ${floorKcal} kcal : plus bas, tes protéines et lipides ne laisseraient pas ${MIN_CARBS_G} g de glucides, et ton menu ne tiendrait plus. Pour perdre plus vite, augmente la dépense (cardio / +1000-2000 pas/j).`;
+    }
     if (allowBelowBmr) {
       return ` Plancher absolu de sécurité ${floorKcal} kcal appliqué (planchers BMR et préservation musculaire désactivés : sèche agressive assumée ; surveille énergie, sommeil, force et récupération).`;
     }

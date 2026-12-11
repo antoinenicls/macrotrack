@@ -22,7 +22,7 @@ import { effectiveTargets, macrosForItem, sumMacros } from '@/lib/nutrition';
 import { fmtG, fmtKcal } from '@/lib/format';
 import { getTemplateForDate } from '@/lib/templates';
 import { activeSlotsOf } from '@/lib/mealStructure';
-import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
+import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, projectedDayKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from './TrainingDayCard';
 import { PrepDayCard } from './PrepDayCard';
@@ -278,7 +278,16 @@ export function LoggingPage() {
         )
       )}
 
-      <EstimateBalanceCard rebalance={rebalance} carryIn={carryIn} carryOut={carryPerDay(surplus, dayKcal, carry)} carryDays={carry.enabled ? carry.days : 0} />
+      <EstimateBalanceCard
+        rebalance={rebalance}
+        carryIn={carryIn}
+        carryOut={carryPerDay(surplus, dayKcal, carry)}
+        carryDays={carry.enabled ? carry.days : 0}
+        dayProjection={isToday && targets
+          // Référence = la plus haute de la cible et du plan (un jour de recharge prévoit plus).
+          ? { projectedKcal: projectedDayKcal(rebalance.plan, meals, byId), targetKcal: rebalance.refKcal }
+          : undefined}
+      />
 
       {MEAL_SLOTS.map((slot) => {
         const meal = meals.find((m) => m.slot === slot);

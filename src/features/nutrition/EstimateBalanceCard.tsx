@@ -12,6 +12,11 @@ interface Props {
   carryOut: number;
   /** Nombre de jours de report réglé (0 = report désactivé). */
   carryDays: number;
+  /**
+   * Aujourd'hui seulement : total de la journée si le reste prévu est mangé, face à la cible.
+   * Relie l'écart du repas estimé au compteur de l'Accueil (qui ne compte que le déjà mangé).
+   */
+  dayProjection?: { projectedKcal: number; targetKcal: number };
 }
 
 /**
@@ -19,7 +24,7 @@ interface Props {
  * recalé et ce qui est reporté sur les jours suivants (cf. lib/estimateRebalance). Montre
  * aussi, le lendemain, le report reçu. Masqué quand il n'y a rien de tout ça.
  */
-export function EstimateBalanceCard({ rebalance, carryIn, carryOut, carryDays }: Props) {
+export function EstimateBalanceCard({ rebalance, carryIn, carryOut, carryDays, dayProjection }: Props) {
   const { deltaKcal, adjustedKcal, uncompensatedKcal, proteinGapG, adjustedSlots } = rebalance;
   const proteinAlert = proteinGapG >= PROTEIN_GAP_ALERT_G;
   const hasEstimate = adjustedSlots.length > 0 || uncompensatedKcal > 0 || proteinAlert;
@@ -53,6 +58,11 @@ export function EstimateBalanceCard({ rebalance, carryIn, carryOut, carryDays }:
           <div className="text-sm font-semibold">
             Repas estimé : {deltaKcal >= 0 ? '+' : '−'}{fmtKcal(Math.abs(deltaKcal))} vs prévu
           </div>
+          {dayProjection && (
+            <div className="text-text-muted">
+              Fin de journée prévue : ≈ {Math.round(dayProjection.projectedKcal)} kcal pour {fmtKcal(dayProjection.targetKcal)}, si tu manges le reste.
+            </div>
+          )}
           {adjustedSlots.length > 0 && (
             <div className="text-text-muted">
               {adjustedKcal < 0 ? 'Féculents et gras réduits' : 'Féculents et gras augmentés'} sur {slots}{' '}

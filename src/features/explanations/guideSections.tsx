@@ -5,9 +5,10 @@ import {
   Droplet, Sparkles, BadgeCheck, Scale, CalendarCheck, ShieldCheck, SlidersHorizontal, Coffee, HeartPulse,
   CalendarHeart, TrendingUp, BookMarked, Package, type LucideIcon } from 'lucide-react';
 import type { AppSettings, Food, GoalMode, Meal, Profile, WeightEntry } from '@/types';
-import { ACTIVITY_FACTORS, ACTIVITY_LABEL } from '@/types';
+import { ACTIVITY_LABEL } from '@/types';
+import { DAY_TYPE_LABEL, STEPS_BAND_LABEL } from '@/lib/activity';
 import {
-  bmr, tdee, effectiveTargets, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, fatTargetG, carbFloorKcal, MIN_CARBS_G,
+  bmr, tdee, activityFactor, effectiveTargets, minSafeKcal, muscleSafeFloorKcal, maxDeficitFraction, fatTargetG, carbFloorKcal, MIN_CARBS_G,
   recommendedRateRange, recommendedGainRange
 } from '@/lib/nutrition';
 import {
@@ -48,6 +49,19 @@ export interface GuideEntry {
   body: ReactNode;
 }
 
+/** Activité en clair, pour la formule de maintenance. */
+function activitySummary(profile: Profile): string {
+  const d = profile.activityDetail;
+  if (!d) return ACTIVITY_LABEL[profile.activity];
+  const parts = [
+    `journée ${DAY_TYPE_LABEL[d.dayType].toLowerCase()}`,
+    `${STEPS_BAND_LABEL[d.steps]} pas`,
+    d.sessionsPerWeek > 0 ? `${d.sessionsPerWeek} séance${d.sessionsPerWeek > 1 ? 's' : ''} de ${d.sessionMin} min` : 'pas de muscu',
+    ...(d.cardioMinPerWeek > 0 ? [`${d.cardioMinPerWeek} min de cardio`] : [])
+  ];
+  return parts.join(', ');
+}
+
 /** Tous les chiffres de l'utilisateur dont les sections ont besoin, calculés une fois. */
 export function computeGuideContext(
   profile: Profile, settings: AppSettings, weights: WeightEntry[], allMeals: Meal[],
@@ -56,7 +70,7 @@ export function computeGuideContext(
   const usesKatch = typeof profile.bodyFatPct === 'number' && profile.bodyFatPct > 0 && profile.bodyFatPct < 60;
   const leanMass = profile.bodyFatPct != null ? profile.weightKg * (1 - profile.bodyFatPct / 100) : null;
   const restingBmr = Math.round(bmr(profile));
-  const factor = ACTIVITY_FACTORS[profile.activity];
+  const factor = Math.round(activityFactor(profile) * 100) / 100;
   const maintenance = Math.round(tdee(profile));
   const targets = effectiveTargets(profile);
   const macros = { protein: targets.protein, fat: targets.fat, carbs: targets.carbs };
@@ -596,7 +610,13 @@ BMR = 370 + 21,6 × ${leanMass.toFixed(1)} = ${restingBmr} kcal`}</Formula>
             BMR par un <B>facteur d'activité</B>.
           </p>
           <Formula>{`Maintenance = BMR × facteur
-${restingBmr} × ${c.factor} (${ACTIVITY_LABEL[profile.activity]}) = ${maintenance} kcal`}</Formula>
+${restingBmr} × ${c.factor} (${activitySummary(profile)}) = ${maintenance} kcal`}</Formula>
+          {profile.activityDetail && (
+            <p>
+              Le facteur part de ta journée type (×1,2 assise, ×1,25 en partie debout, ×1,35 physique),
+              puis ajoute tes pas au-delà de 3 500, tes séances et ton cardio, moyennés sur la semaine.
+            </p>
+          )}
           <Note>
             Manger à la maintenance = poids stable ; en dessous, tu perds ; au-dessus, tu prends. Dès
             que le coach a mesuré ta vraie maintenance, il remplace cette formule (voir « Le coach mesure

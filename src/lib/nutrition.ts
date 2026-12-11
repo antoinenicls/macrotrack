@@ -1,5 +1,5 @@
 import type { Food, MacroTargets, MealItem, Profile } from '@/types';
-import { ACTIVITY_FACTORS } from '@/types';
+import { declaredActivityFactor } from './activity';
 
 /* =========================================================================
  *  Calculs de base : BMR / TDEE / macros
@@ -21,9 +21,16 @@ export function bmr(p: Pick<Profile, 'sex' | 'ageYears' | 'heightCm' | 'weightKg
   return p.sex === 'M' ? base + 5 : base - 161;
 }
 
+type ActivityProfile = Pick<Profile, 'sex' | 'ageYears' | 'heightCm' | 'weightKg' | 'bodyFatPct' | 'activity' | 'activityDetail'>;
+
+/** Facteur d'activité déclaré : activité détaillée si remplie, sinon l'ancien niveau. */
+export function activityFactor(p: ActivityProfile): number {
+  return declaredActivityFactor(p, bmr(p));
+}
+
 /** TDEE = BMR × facteur d'activité. */
-export function tdee(p: Pick<Profile, 'sex' | 'ageYears' | 'heightCm' | 'weightKg' | 'bodyFatPct' | 'activity'>): number {
-  return bmr(p) * ACTIVITY_FACTORS[p.activity];
+export function tdee(p: ActivityProfile): number {
+  return bmr(p) * activityFactor(p);
 }
 
 /**

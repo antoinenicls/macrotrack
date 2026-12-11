@@ -1,5 +1,5 @@
 import type { Food, GoalMode, MacroTargets, Meal, Profile, Sex, WeightEntry } from '@/types';
-import { ACTIVITY_FACTORS } from '@/types';
+import { declaredActivityFactor } from './activity';
 import { macrosForItem, bmr, minSafeKcal, muscleSafeFloorKcal, carbFloorKcal, MIN_CARBS_G, maxDeficitFraction, computeMacrosFromGrams, recommendedRateRange, type RateLevel } from './nutrition';
 import { buildTrend, adjustmentHint, weightedOlsSlopePerDay, trendStats, projectGoal } from './trend';
 import { lastNDays, differenceInCalendarDays, parseDayKey, addDays, dayKey, todayKey } from './dates';
@@ -323,7 +323,8 @@ export function computeAdaptiveTarget(
   allowBelowBmr = false
 ): AdaptiveTargetResult {
   const est = estimateMaintenance(meals, foodById, weights, MAINTENANCE_WINDOW_DAYS);
-  const factor = activityFactor ?? ACTIVITY_FACTORS[profile.activity];
+  const declaredFactor = declaredActivityFactor(profile, bmr(profile));
+  const factor = activityFactor ?? declaredFactor;
   const formula = Math.round(bmr(profile) * factor - deficitKcal);
 
   // Phrase « cible = maintenance ± X » orientée par le signe du déficit (négatif = surplus).
@@ -346,7 +347,7 @@ export function computeAdaptiveTarget(
   const MEASURED_MIN_FACTOR = 1.2;
   const implausibleFloorKcal = Math.round(bmr(profile) * MEASURED_MIN_FACTOR);
   const measuredImplausible = est.ok && est.tdee < implausibleFloorKcal;
-  const refFactor = Math.max(factor, ACTIVITY_FACTORS[profile.activity]);
+  const refFactor = Math.max(factor, declaredFactor);
   const theoreticalMaintenance = Math.round(bmr(profile) * refFactor);
   // Mesure retenue UNIQUEMENT si crédible ; sinon on ne s'en sert ni pour la cible ni pour
   // calibrer le facteur d'activité (l'appelant voit maintenanceKcal = null + le flag).
@@ -511,10 +512,10 @@ const METABOLIC_DROP_PCT = 12;
  * alors le relais.
  */
 export function referenceTdeeForDrop(
-  profile: Pick<Profile, 'sex' | 'ageYears' | 'heightCm' | 'weightKg' | 'bodyFatPct' | 'activity'>,
+  profile: Pick<Profile, 'sex' | 'ageYears' | 'heightCm' | 'weightKg' | 'bodyFatPct' | 'activity' | 'activityDetail'>,
   frozenFactor?: number | null
 ): number {
-  const factor = frozenFactor ?? ACTIVITY_FACTORS[profile.activity];
+  const factor = frozenFactor ?? declaredActivityFactor(profile, bmr(profile));
   return Math.round(bmr(profile) * factor);
 }
 

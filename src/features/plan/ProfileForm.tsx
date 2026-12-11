@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
 import { User } from 'lucide-react';
-import { CollapsibleCard, NumberInput, HelpHint, ToggleRow } from '@/components/ui';
+import { CollapsibleCard, NumberInput, HelpHint, SegmentedControl, ToggleRow } from '@/components/ui';
 import { useProfileStore } from '@/store/profileStore';
 import { useWeightStore } from '@/store/weightStore';
-import { fmtKg, fmtPct } from '@/lib/format';
-import { ACTIVITY_LABEL, type ActivityLevel } from '@/types';
+import { fmtKcal, fmtKg, fmtPct } from '@/lib/format';
+import { activityFactor, tdee } from '@/lib/nutrition';
+import { DAY_TYPE_LABEL, STEPS_BAND_LABEL, nearestActivityLevel } from '@/lib/activity';
+import { ACTIVITY_LABEL, type ActivityDetail, type DayType, type StepsBand } from '@/types';
+
+const DAY_TYPES = Object.keys(DAY_TYPE_LABEL) as DayType[];
+const STEPS_BANDS = Object.keys(STEPS_BAND_LABEL) as StepsBand[];
+const SESSIONS = ['0', '1', '2', '3', '4', '5', '6', '7'];
+const SESSION_MIN = [{ value: '45', label: '45 min' }, { value: '60', label: '1 h' }, { value: '90', label: '1 h 30' }];
+const CARDIO_MIN = [
+  { value: '0', label: 'Aucun' }, { value: '45', label: '< 1 h' },
+  { value: '90', label: '1 à 2 h' }, { value: '180', label: '3 h +' }
+];
 
 export function ProfileForm() {
   const profile = useProfileStore((s) => s.profile);
@@ -26,7 +37,17 @@ export function ProfileForm() {
 
   const [age, setAge] = useState<number | ''>(profile?.ageYears ?? '');
   const [height, setHeight] = useState<number | ''>(profile?.heightCm ?? '');
-  const [activity, setActivity] = useState<ActivityLevel>(profile?.activity ?? 'moderate');
+  // Activité détaillée : rien n'est choisi tant que l'utilisateur n'a pas répondu (un
+  // profil d'avant garde son ancien niveau jusque-là). Durée et cardio ont un défaut.
+  const d0 = profile?.activityDetail;
+  const [dayType, setDayType] = useState<DayType | null>(d0?.dayType ?? null);
+  const [steps, setSteps] = useState<StepsBand | null>(d0?.steps ?? null);
+  const [sessions, setSessions] = useState<number | null>(d0?.sessionsPerWeek ?? null);
+  const [sessionMin, setSessionMin] = useState<number>(d0?.sessionMin ?? 60);
+  const [cardioMin, setCardioMin] = useState<number>(d0?.cardioMinPerWeek ?? 0);
+  const detail: ActivityDetail | null = dayType && steps && sessions != null
+    ? { dayType, steps, sessionsPerWeek: sessions, sessionMin, cardioMinPerWeek: cardioMin }
+    : null;
 
   const useBf = profile?.useBodyFat !== false;
 
@@ -48,23 +69,37 @@ export function ProfileForm() {
   useEffect(() => {
     if (!profile) return;
     const t = setTimeout(async () => {
-      await save({
+      const next = {
         ...profile,
         ageYears: typeof age === 'number' ? age : profile.ageYears,
         heightCm: typeof height === 'number' ? height : profile.heightCm,
         // weightKg et bodyFatPct ne sont PAS édités ici : pilotés par la dernière pesée.
-        weightKg: profile.weightKg,
-        activity
-      });
+        weightKg: profile.weightKg
+      };
+      // Activité : enregistrée seulement une fois les questions répondues. `activity`
+      // suit le niveau le plus proche (repère lisible, sauvegardes).
+      await save(detail
+        ? { ...next, activityDetail: detail, activity: nearestActivityLevel(activityFactor({ ...next, activityDetail: detail })) }
+        : next);
       // Mode adaptatif : âge/taille/activité changent le TDEE → on recalcule
       // les cibles et on re-scale le plan pour qu'il reste cohérent. En mode
       // cible fixe, on ne touche à rien (l'utilisateur a figé ses calories).
       if (settings?.adaptiveTargets) await recalc();
     }, 350);
     return () => clearTimeout(t);
-  }, [age, height, activity]);
+  }, [age, height, dayType, steps, sessions, sessionMin, cardioMin]);
 
   if (!profile) return null;
+
+  // Estimation affichée en direct, avec l'âge et la taille en cours de saisie.
+  const live = {
+    ...profile,
+    ageYears: typeof age === 'number' ? age : profile.ageYears,
+    heightCm: typeof height === 'number' ? height : profile.heightCm,
+    ...(detail ? { activityDetail: detail } : {})
+  };
+  const liveFactor = activityFactor(live);
+  const levelLabel = ACTIVITY_LABEL[detail ? nearestActivityLevel(liveFactor) : profile.activity].split(' (')[0];
 
   return (
     <CollapsibleCard
@@ -75,7 +110,7 @@ export function ProfileForm() {
         typeof height === 'number' ? `${height} cm` : null,
         currentWeightKg != null ? fmtKg(currentWeightKg) : null,
         useBf && currentBodyFatPct != null ? `${fmtPct(currentBodyFatPct)} MG` : null,
-        ACTIVITY_LABEL[activity].split(' (')[0]
+        levelLabel
       ].filter(Boolean).join(' · ')}
     >
       <HelpHint>
@@ -118,24 +153,47 @@ export function ProfileForm() {
           : 'Désactivé : pas besoin de balance à impédance. Formules standard (Mifflin-St Jeor), protéines sur le poids total.'}
       />
 
-      <div>
-        <span className="block text-sm text-text-muted mb-1.5">Niveau d'activité</span>
-        <div className="space-y-1.5">
-          {(Object.keys(ACTIVITY_LABEL) as ActivityLevel[]).map((a) => (
-            <button
-              key={a}
-              onClick={() => setActivity(a)}
-              className={[
-                'w-full text-left px-3 py-2.5 rounded-xl text-sm tap',
-                activity === a ? 'bg-brand text-white' : 'bg-surface-hi text-text'
-              ].join(' ')}
-            >
-              {ACTIVITY_LABEL[a]}
-            </button>
-          ))}
+      <div className="space-y-3">
+        <span className="block text-sm font-semibold text-text">Activité</span>
+        <div>
+          <span className="block text-sm text-text-muted mb-1.5">Ta journée, hors sport</span>
+          <SegmentedControl
+            options={DAY_TYPES.map((v) => ({ value: v, label: DAY_TYPE_LABEL[v] }))}
+            value={dayType}
+            onChange={setDayType}
+          />
+          <HelpHint>Assise : bureau. Debout : vente, enseignement. Physique : BTP, manutention.</HelpHint>
+        </div>
+        <div>
+          <span className="block text-sm text-text-muted mb-1.5">Pas par jour, en moyenne</span>
+          <SegmentedControl
+            options={STEPS_BANDS.map((v) => ({ value: v, label: STEPS_BAND_LABEL[v] }))}
+            value={steps}
+            onChange={setSteps}
+          />
+        </div>
+        <div>
+          <span className="block text-sm text-text-muted mb-1.5">Séances de muscu par semaine</span>
+          <SegmentedControl
+            options={SESSIONS.map((v) => ({ value: v, label: v }))}
+            value={sessions != null ? String(sessions) : null}
+            onChange={(v) => setSessions(Number(v))}
+          />
+        </div>
+        {sessions != null && sessions > 0 && (
+          <div>
+            <span className="block text-sm text-text-muted mb-1.5">Durée d'une séance</span>
+            <SegmentedControl options={SESSION_MIN} value={String(sessionMin)} onChange={(v) => setSessionMin(Number(v))} />
+          </div>
+        )}
+        <div>
+          <span className="block text-sm text-text-muted mb-1.5">Cardio par semaine</span>
+          <SegmentedControl options={CARDIO_MIN} value={String(cardioMin)} onChange={(v) => setCardioMin(Number(v))} />
         </div>
         <HelpHint>
-          Compte tout sur la journée entière, pas seulement le sport. Si tu marches peu hors salle → "Modéré".
+          {detail
+            ? `Maintenance estimée : ${fmtKcal(Math.round(tdee(live)))}. Le coach l'affine ensuite avec tes pesées.`
+            : `Actuel : ${levelLabel}. Réponds aux questions pour affiner ta maintenance.`}
         </HelpHint>
       </div>
     </CollapsibleCard>

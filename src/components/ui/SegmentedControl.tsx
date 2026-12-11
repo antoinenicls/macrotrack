@@ -7,7 +7,8 @@ interface Option<T extends string> {
 
 interface Props<T extends string> {
   options: Option<T>[];
-  value: T;
+  /** `null` = aucun segment choisi (question pas encore répondue). */
+  value: T | null;
   onChange: (v: T) => void;
 }
 

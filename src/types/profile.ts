@@ -29,6 +29,26 @@ export const ACTIVITY_LABEL: Record<ActivityLevel, string> = {
   'very-active': 'Très actif (athlète)'
 };
 
+/** Type de journée hors sport : ce que le métier fait dépenser en plus des pas. */
+export type DayType = 'seated' | 'standing' | 'physical';
+/** Pas moyens par jour, par tranche (personne ne connaît sa moyenne au pas près). */
+export type StepsBand = 'lt5k' | '5to8k' | '8to12k' | 'gt12k';
+
+/**
+ * Activité détaillée : remplace le niveau unique `activity`, qui mélangeait le sport
+ * et l'activité du quotidien. Absente = profil d'avant → on garde `activity`.
+ */
+export interface ActivityDetail {
+  dayType: DayType;
+  steps: StepsBand;
+  /** Séances de musculation par semaine (0-7). */
+  sessionsPerWeek: number;
+  /** Durée d'une séance, en minutes. */
+  sessionMin: number;
+  /** Cardio par semaine, en minutes (en plus des pas). */
+  cardioMinPerWeek: number;
+}
+
 export interface Profile {
   id: 'me';
   name?: string;
@@ -48,7 +68,10 @@ export interface Profile {
   useBodyFat?: boolean;
   /** Poids cible (kg) pour la projection d'atteinte d'objectif (optionnel). */
   goalWeightKg?: number;
+  /** Niveau d'activité. Avec `activityDetail`, c'est le niveau le plus proche (repère). */
   activity: ActivityLevel;
+  /** Activité détaillée (optionnelle). Si présente, elle remplace `activity` dans les calculs. */
+  activityDetail?: ActivityDetail;
   /** Cibles : si vides → calculées auto. */
   targetKcal?: number;
   targetProteinG?: number;

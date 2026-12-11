@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11-activite-detaillee',
+    title: 'Une maintenance plus juste',
+    body: "Dans Plan › Mon profil, le niveau d'activité devient quelques questions : ta journée, tes pas, tes séances, ton cardio. Ton métier et tes pas comptent souvent plus que le sport."
+  },
+  {
     id: '2026-12-09-cible-menu',
     title: "L'Accueil suit ton menu",
     body: "Tout cocher dans Repas fait 100 % sur l'Accueil. Et le coach ne descend plus assez bas pour vider ton menu de ses féculents."

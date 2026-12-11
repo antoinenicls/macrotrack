@@ -3,13 +3,13 @@ import type { GoalMode, Profile, PlanTemplateMeal, Meal, FoodTag, MealSlot } fro
 import { profileRepo, settingsRepo } from '@/services/repositories';
 import type { FullSettings } from '@/services/repositories/settingsRepo';
 import type { Food } from '@/types';
-import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, carbFloorKcal, bmr, tdee } from '@/lib/nutrition';
+import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, carbFloorKcal, bmr, tdee, macrosForItem, sumMacros } from '@/lib/nutrition';
 import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, lastRecharge, shouldAutoRefeed, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { smoothedCurrentKg, smoothedBodyFatPct } from '@/lib/trend';
 import { withProgramSessions } from '@/lib/activity';
 import { getTemplateForDate } from '@/lib/templates';
 import { addDays, dayKey, todayKey } from '@/lib/dates';
-import { MAX_CARRY_DAYS, applyCarryOver, carryOverFor, carrySettingsOf, planKcal } from '@/lib/estimateRebalance';
+import { MAX_CARRY_DAYS, applyCarryOver, carryOverFor, carrySettingsOf, finalSurplus, planKcal } from '@/lib/estimateRebalance';
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { substituteRotationToAllowed } from '@/lib/foodSelection';
 import { usableFoodIds, isExcluded } from '@/lib/diet';
@@ -253,7 +253,12 @@ interface ProfileState {
    * Mémorise le surplus non compensable d'un jour avec repas estimé (0 = l'efface), reporté
    * sur les jours suivants. Purge les dates sorties de la fenêtre de report.
    */
-  setEstimateSurplus: (date: string, kcal: number) => Promise<void>;
+  setEstimateSurplus: (date: string, kcal: number, refKcal: number) => Promise<void>;
+  /**
+   * Journées finies avec un repas estimé : ramène leur surplus à ce qui a vraiment été mangé
+   * (un dîner sauté ne se reporte pas). À l'ouverture de l'app et à son retour au premier plan.
+   */
+  finalizeEstimateSurplus: () => Promise<void>;
 }
 
 /** Snapshots sans les dates passées (même règle de purge partout). */
@@ -1079,18 +1084,52 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     await get().saveSettings({ ...withTrainingDays(settings, trainingDays), planSnapshots, prepDays });
   },
 
-  async setEstimateSurplus(date, kcal) {
+  async setEstimateSurplus(date, kcal, refKcal) {
     const { settings } = get();
     if (!settings) return;
     const value = Math.max(0, Math.round(kcal));
-    if ((settings.estimateSurplus?.[date] ?? 0) === value) return;
+    const ref = Math.round(refKcal);
+    const day = settings.estimateDays?.[date];
+    if ((settings.estimateSurplus?.[date] ?? 0) === value && (value === 0 || (day?.projectedKcal === value && day.refKcal === ref))) return;
     // Un surplus ne sert qu'aux jours de report qui suivent : au-delà, on l'oublie.
     const oldest = dayKey(addDays(new Date(), -MAX_CARRY_DAYS));
     const estimateSurplus: Record<string, number> = {};
     for (const [d, v] of Object.entries(settings.estimateSurplus ?? {})) if (d >= oldest) estimateSurplus[d] = v;
-    if (value > 0) estimateSurplus[date] = value;
-    else delete estimateSurplus[date];
-    await get().saveSettings({ ...settings, estimateSurplus });
+    const estimateDays: NonNullable<FullSettings['estimateDays']> = {};
+    for (const [d, v] of Object.entries(settings.estimateDays ?? {})) if (d >= oldest) estimateDays[d] = v;
+    if (value > 0) {
+      estimateSurplus[date] = value;
+      estimateDays[date] = { projectedKcal: value, refKcal: ref };
+    } else {
+      delete estimateSurplus[date];
+      delete estimateDays[date];
+    }
+    await get().saveSettings({ ...settings, estimateSurplus, estimateDays });
+  },
+
+  async finalizeEstimateSurplus() {
+    const { settings } = get();
+    if (!settings?.estimateDays) return;
+    const today = todayKey();
+    const past = Object.entries(settings.estimateDays).filter(([d]) => d < today);
+    if (past.length === 0) return;
+    const [{ useFoodsStore }, { mealsRepo }] = await Promise.all([
+      import('./foodsStore'),
+      import('@/services/repositories')
+    ]);
+    const byId = useFoodsStore.getState().byId;
+    const estimateSurplus = { ...settings.estimateSurplus };
+    let changed = false;
+    for (const [date, day] of past) {
+      const meals = await mealsRepo.byDate(date);
+      const logged = sumMacros(meals.flatMap((m) => m.items).map((it) => macrosForItem(byId(it.foodId), it))).kcal;
+      const value = finalSurplus(day.projectedKcal, logged, day.refKcal);
+      if ((estimateSurplus[date] ?? 0) === value) continue;
+      if (value > 0) estimateSurplus[date] = value;
+      else delete estimateSurplus[date];
+      changed = true;
+    }
+    if (changed) await get().saveSettings({ ...get().settings!, estimateSurplus });
   }
 }));
 

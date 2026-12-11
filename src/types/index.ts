@@ -121,6 +121,13 @@ export interface AppSettings {
    * de la fenêtre de report.
    */
   estimateSurplus?: Record<string, number>;
+  /**
+   * Pour chaque jour de `estimateSurplus` : le surplus PROJETÉ (calculé pendant la journée,
+   * en supposant que les repas restants seront mangés) et la référence de la journée
+   * (max(cible, plan)). Une fois la journée finie, le surplus est ramené à ce qui a vraiment
+   * été mangé : min(projeté, logué − référence). Un dîner sauté n'est donc pas reporté.
+   */
+  estimateDays?: Record<string, { projectedKcal: number; refKcal: number }>;
   /** Réglages du report de ce surplus (cf. lib/estimateRebalance) : absent = valeurs par défaut. */
   estimateCarry?: { enabled?: boolean; days?: number; minKcal?: number; maxShare?: number };
   /**

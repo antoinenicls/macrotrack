@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11-report-repas-saute',
+    title: 'Repas estimé : un repas sauté compte',
+    body: "Le surplus reporté sur les jours suivants est recalculé le lendemain sur ce que tu as vraiment mangé. Tu sautes le dîner ? Rien n'est retiré à tort."
+  },
+  {
     id: '2026-12-11-activite-detaillee',
     title: 'Une maintenance plus juste',
     body: "Dans Plan › Mon profil, le niveau d'activité devient quelques questions : ta journée, tes pas, tes séances, ton cardio. Ton métier et tes pas comptent souvent plus que le sport."

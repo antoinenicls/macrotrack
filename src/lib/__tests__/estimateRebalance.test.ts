@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { rebalanceForEstimates, projectedDayKcal, pendingSlots, MAX_SHARE, DEFAULT_CARRY, carrySettingsOf, carryOverFor, carryPerDay, applyCarryOver, reduceTargets, planKcal } from '../estimateRebalance';
+import { rebalanceForEstimates, projectedDayKcal, pendingSlots, MAX_SHARE, DEFAULT_CARRY, carrySettingsOf, carryOverFor, carryPerDay, applyCarryOver, reduceTargets, planKcal, finalSurplus } from '../estimateRebalance';
+import { macrosForItem } from '../nutrition';
 import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS } from '../trainingDay';
 import { SEED_WEEKLY_ROTATION } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
@@ -219,5 +220,38 @@ describe('réglages du report', () => {
   it('réglages absents ou partiels : complétés par les valeurs recommandées', () => {
     expect(carrySettingsOf(undefined)).toEqual(DEFAULT_CARRY);
     expect(carrySettingsOf({ estimateCarry: { days: 1 } })).toEqual({ ...DEFAULT_CARRY, days: 1 });
+  });
+});
+
+describe('journée finie : le report suit ce qui a vraiment été mangé', () => {
+  it('finalSurplus : borné par le projeté et par le dépassement réel', () => {
+    // Dîner sauté : 1957 mangés pour une référence de 1867 → +90 seulement.
+    expect(finalSurplus(444, 1957, 1867)).toBe(90);
+    // Dîner mangé comme prévu (recalé) : on retrouve le projeté.
+    expect(finalSurplus(444, 2307, 1867)).toBe(440);
+    // Mangé encore plus : le report ne dépasse jamais le projeté.
+    expect(finalSurplus(444, 2600, 1867)).toBe(444);
+    // Sous la référence : rien à reporter.
+    expect(finalSurplus(444, 1500, 1867)).toBe(0);
+  });
+
+  it('repas estimé copieux puis dîner et collation sautés : plus rien à reporter', () => {
+    const meals = dayWith('main-copieux');
+    const target = planKcal(monday, byId);
+    const out = rebalanceForEstimates(monday, meals, byId, target);
+    expect(out.uncompensatedKcal).toBeGreaterThan(0);
+    expect(out.refKcal).toBe(Math.round(target));
+    const logged = meals.flatMap((m) => m.items).reduce((s, it) => s + macrosForItem(byId(it.foodId), it).kcal, 0);
+    const final = finalSurplus(out.uncompensatedKcal, logged, out.refKcal);
+    expect(final).toBeLessThan(out.uncompensatedKcal);
+    expect(carryPerDay(final, target)).toBe(0);
+  });
+
+  it('repas estimé copieux, reste de la journée mangé tel que recalé : le report est maintenu', () => {
+    const meals = dayWith('main-copieux');
+    const target = planKcal(monday, byId);
+    const out = rebalanceForEstimates(monday, meals, byId, target);
+    const logged = projectedDayKcal(out.plan, meals, byId);
+    expect(finalSurplus(out.uncompensatedKcal, logged, out.refKcal)).toBeGreaterThanOrEqual(out.uncompensatedKcal - 1);
   });
 });

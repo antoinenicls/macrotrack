@@ -77,6 +77,8 @@ export interface EstimateRebalance {
   proteinGapG: number;
   /** Créneaux dont les portions ont été ajustées. */
   adjustedSlots: MealSlot[];
+  /** Calories de référence de la journée : la plus haute de la cible et du plan. */
+  refKcal: number;
 }
 
 /** Créneaux du plan pas encore entamés (aucun item logué), hors `slot` : ceux qu'une estimation peut recaler. */
@@ -101,7 +103,8 @@ export function rebalanceForEstimates(
   byId: (id: string) => Food | undefined,
   targetKcal?: number
 ): EstimateRebalance {
-  const none: EstimateRebalance = { plan, deltaKcal: 0, adjustedKcal: 0, uncompensatedKcal: 0, proteinGapG: 0, adjustedSlots: [] };
+  const refKcal = Math.round(Math.max(targetKcal ?? 0, planKcal(plan, byId)));
+  const none: EstimateRebalance = { plan, deltaKcal: 0, adjustedKcal: 0, uncompensatedKcal: 0, proteinGapG: 0, adjustedSlots: [], refKcal };
   const estimated = meals.filter((m) => m.items.some((it) => it.estimate));
   if (estimated.length === 0) return none;
 
@@ -170,6 +173,16 @@ export function projectedDayKcal(
   const loggedSlots = new Set(meals.filter((m) => m.items.length > 0).map((m) => m.slot));
   const rest = itemsTotals(plan.filter((m) => !loggedSlots.has(m.slot)).flatMap((m) => m.items), byId).kcal;
   return logged + rest;
+}
+
+/**
+ * Surplus d'une journée FINIE : le surplus projeté supposait que les repas restants seraient
+ * mangés. On le ramène à ce qui l'a vraiment été (dépassement réel de la référence), sans
+ * jamais dépasser le projeté : un repas sauté réduit le report, un repas plus copieux que
+ * prévu sans lien avec l'estimation ne l'augmente pas.
+ */
+export function finalSurplus(projectedKcal: number, loggedKcal: number, refKcal: number): number {
+  return Math.max(0, Math.min(Math.round(projectedKcal), Math.round(loggedKcal - refKcal)));
 }
 
 /** Calories totales d'un plan. */

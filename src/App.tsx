@@ -50,6 +50,8 @@ export function App() {
         }
         // Séances du programme posées d'office jusqu'à la fin de la semaine prochaine.
         await useProfileStore.getState().syncProgramSessions().catch((e) => console.warn('[boot] séances', e));
+        // Repas estimé d'une journée finie : report ramené à ce qui a vraiment été mangé.
+        await useProfileStore.getState().finalizeEstimateSurplus().catch((e) => console.warn('[boot] report', e));
         if (!cancelled) setReady(true);
       } catch (e) {
         console.error('[boot]', e);
@@ -57,6 +59,18 @@ export function App() {
       }
     })();
     return () => { cancelled = true; };
+  }, []);
+
+  // L'app peut rester ouverte d'un jour à l'autre : au retour au premier plan, on solde
+  // aussi les journées finies (un dîner sauté hier ne doit pas alléger aujourd'hui).
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void useProfileStore.getState().finalizeEstimateSurplus().catch((e) => console.warn('[report]', e));
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
   if (!ready) return <FullScreenMessage>Chargement…</FullScreenMessage>;

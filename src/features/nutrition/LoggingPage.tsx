@@ -182,13 +182,16 @@ export function LoggingPage() {
   // rogner le dîner ni reporter un surplus qui n'existe pas.
   const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId), meals, byId, targets?.kcal);
 
-  // Mémorise le surplus non compensable du jour affiché pour le reporter sur les suivants.
-  // Seulement une fois le log de CE jour et les aliments chargés (sinon surplus faussé).
+  // Mémorise le surplus non compensable d'AUJOURD'HUI pour le reporter sur les suivants.
+  // Seulement une fois le log du jour et les aliments chargés (sinon surplus faussé). C'est une
+  // projection (les repas restants supposés mangés) : une fois la journée finie, le store la
+  // ramène à ce qui a vraiment été mangé (finalizeEstimateSurplus).
   const surplus = rebalance.uncompensatedKcal;
+  const refKcal = rebalance.refKcal;
   useEffect(() => {
-    if (loading || foodsLen === 0 || !settings || meals.some((m) => m.date !== date)) return;
-    void setEstimateSurplus(date, surplus);
-  }, [loading, foodsLen, settings, meals, date, surplus, setEstimateSurplus]);
+    if (!isToday || loading || foodsLen === 0 || !settings || meals.some((m) => m.date !== date)) return;
+    void setEstimateSurplus(date, surplus, refKcal);
+  }, [isToday, loading, foodsLen, settings, meals, date, surplus, refKcal, setEstimateSurplus]);
   const planTotals = sumMacros(
     rebalance.plan.flatMap((m) => m.items).map((it) => macrosForItem(byId(it.foodId), { foodId: it.foodId, grams: it.grams, cooked: it.cooked }))
   );

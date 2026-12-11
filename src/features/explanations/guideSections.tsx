@@ -287,12 +287,18 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
           </Callout>
           <Callout title="Le report sur les jours suivants" tone={c.carry.enabled ? 'brand' : 'neutral'}>
             {c.carry.enabled ? (
+              <>
               <p>
                 Chez toi : ce que la journée ne peut pas absorber (à partir de <B>{c.carry.minKcal} kcal</B>)
                 est retiré des féculents et du gras des <B>{c.carry.days} jour{c.carry.days > 1 ? 's' : ''} suivant{c.carry.days > 1 ? 's' : ''}</B>,
                 sans jamais retirer plus de <B>{Math.round(c.carry.maxShare * 100)} %</B> d'une journée.
                 Le menu, la cible de l'Accueil et la liste de courses en tiennent compte.
               </p>
+              <p>
+                Pendant la journée, le surplus suppose que tu manges le reste prévu. Une fois la journée
+                finie, il est recalculé sur ce que tu as vraiment logué : un dîner sauté n'est pas reporté.
+              </p>
+              </>
             ) : (
               <p>Chez toi, le report est <B>désactivé</B> : le surplus reste sur sa journée.</p>
             )}

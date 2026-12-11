@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import type { ActivityDetail, Profile } from '@/types';
-import { detailFactor, nearestActivityLevel } from '@/lib/activity';
+import { detailFactor, nearestActivityLevel, withProgramSessions } from '@/lib/activity';
 import { activityFactor, bmr, tdee } from '@/lib/nutrition';
 import { computeAdaptiveTarget, referenceTdeeForDrop } from '@/lib/coach';
 import { BASE_PROFILE, profileWith } from './fixtures';
@@ -56,6 +56,22 @@ describe('Facteur d’activité détaillé', () => {
   });
 });
 
+describe('Séances alignées sur « Mon programme »', () => {
+  it('prend le nombre de jours du programme', () => {
+    const p = profileWith({ activityDetail: { ...DESK_LIFTER, sessionsPerWeek: 2 }, activity: 'sedentary' });
+    const synced = withProgramSessions(p, 5, BMR)!;
+    expect(synced.activityDetail).toEqual({ ...DESK_LIFTER, sessionsPerWeek: 5 });
+    expect(synced.activity).toBe(nearestActivityLevel(detailFactor(synced.activityDetail!, BMR, p.weightKg)));
+    expect(synced.goalWeightKg).toBe(p.goalWeightKg);
+  });
+
+  it('ne touche à rien sans programme, sans activité renseignée ou déjà aligné', () => {
+    expect(withProgramSessions(profileWith({ activityDetail: DESK_LIFTER }), 0, BMR)).toBeNull();
+    expect(withProgramSessions(BASE_PROFILE, 4, BMR)).toBeNull();
+    expect(withProgramSessions(profileWith({ activityDetail: DESK_LIFTER }), 4, BMR)).toBeNull();
+  });
+});
+
 describe('Profils d’avant (sans activité détaillée)', () => {
   it('gardent exactement leur facteur', () => {
     expect(activityFactor(BASE_PROFILE)).toBe(1.5);
@@ -104,5 +120,42 @@ describe('Stockage IndexedDB', () => {
     expect(after.targetProteinG).toBe(180);
     expect(after.bodyFatPct).toBe(15);
     expect(after.weightKg).toBe(84.85);
+  });
+
+  it('changer « Mon programme » met à jour les séances du profil', async () => {
+    const { ensureSeeded } = await import('@/services/seed');
+    await ensureSeeded();
+    const { profileRepo } = await import('@/services/repositories');
+    const seeded = (await profileRepo.get())!;
+    await profileRepo.put({ ...seeded, activityDetail: { ...DESK_LIFTER, sessionsPerWeek: 2 } });
+    const { useFoodsStore } = await import('@/store/foodsStore');
+    const { useProfileStore } = await import('@/store/profileStore');
+    await useFoodsStore.getState().load();
+    await useProfileStore.getState().load();
+
+    await useProfileStore.getState().setTrainingProgram([1, 3, 5]);
+    expect(useProfileStore.getState().profile!.activityDetail!.sessionsPerWeek).toBe(3);
+    expect((await profileRepo.get())!.activityDetail!.sessionsPerWeek).toBe(3);
+
+    // Programme vidé : le profil garde son dernier nombre.
+    await useProfileStore.getState().setTrainingProgram([]);
+    expect((await profileRepo.get())!.activityDetail!.sessionsPerWeek).toBe(3);
+  });
+
+  it('au démarrage, une activité renseignée avant le programme est alignée sans rien perdre', async () => {
+    const { ensureSeeded } = await import('@/services/seed');
+    await ensureSeeded();
+    const { profileRepo, settingsRepo } = await import('@/services/repositories');
+    const seeded = (await profileRepo.get())!;
+    await profileRepo.put({ ...seeded, goalWeightKg: 75, activityDetail: { ...DESK_LIFTER, sessionsPerWeek: 2 } });
+    const settings = (await settingsRepo.get())!;
+    await settingsRepo.put({ ...settings, trainingProgram: [1, 2, 4, 6] });
+
+    const { useProfileStore } = await import('@/store/profileStore');
+    await useProfileStore.getState().load();
+    const stored = (await profileRepo.get())!;
+    expect(stored.activityDetail).toEqual({ ...DESK_LIFTER, sessionsPerWeek: 4 });
+    expect(stored.goalWeightKg).toBe(75);
+    expect(stored.targetKcal).toBe(seeded.targetKcal);
   });
 });

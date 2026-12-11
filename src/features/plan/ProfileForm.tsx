@@ -45,8 +45,12 @@ export function ProfileForm() {
   const [sessions, setSessions] = useState<number | null>(d0?.sessionsPerWeek ?? null);
   const [sessionMin, setSessionMin] = useState<number>(d0?.sessionMin ?? 60);
   const [cardioMin, setCardioMin] = useState<number>(d0?.cardioMinPerWeek ?? 0);
-  const detail: ActivityDetail | null = dayType && steps && sessions != null
-    ? { dayType, steps, sessionsPerWeek: sessions, sessionMin, cardioMinPerWeek: cardioMin }
+  // Avec des jours fixes dans « Mon programme », c'est lui qui donne le nombre de séances
+  // (le store aligne aussi le profil quand le programme change).
+  const programDays = settings?.trainingProgram?.length ?? 0;
+  const sessionsCount = programDays > 0 ? programDays : sessions;
+  const detail: ActivityDetail | null = dayType && steps && sessionsCount != null
+    ? { dayType, steps, sessionsPerWeek: sessionsCount, sessionMin, cardioMinPerWeek: cardioMin }
     : null;
 
   const useBf = profile?.useBodyFat !== false;
@@ -174,13 +178,19 @@ export function ProfileForm() {
         </div>
         <div>
           <span className="block text-sm text-text-muted mb-1.5">Séances de muscu par semaine</span>
-          <SegmentedControl
-            options={SESSIONS.map((v) => ({ value: v, label: v }))}
-            value={sessions != null ? String(sessions) : null}
-            onChange={(v) => setSessions(Number(v))}
-          />
+          {programDays > 0 ? (
+            <p className="text-sm text-text">
+              <span className="font-semibold">{programDays}</span>, d'après Mon programme
+            </p>
+          ) : (
+            <SegmentedControl
+              options={SESSIONS.map((v) => ({ value: v, label: v }))}
+              value={sessions != null ? String(sessions) : null}
+              onChange={(v) => setSessions(Number(v))}
+            />
+          )}
         </div>
-        {sessions != null && sessions > 0 && (
+        {sessionsCount != null && sessionsCount > 0 && (
           <div>
             <span className="block text-sm text-text-muted mb-1.5">Durée d'une séance</span>
             <SegmentedControl options={SESSION_MIN} value={String(sessionMin)} onChange={(v) => setSessionMin(Number(v))} />

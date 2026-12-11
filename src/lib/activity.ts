@@ -85,3 +85,20 @@ export function nearestActivityLevel(factor: number): ActivityLevel {
   }
   return best;
 }
+
+/**
+ * Aligne le nombre de séances de l'activité détaillée sur « Mon programme » (jours fixes) :
+ * une seule saisie pour les deux. Renvoie le profil à enregistrer, ou `null` si rien ne
+ * change (pas de programme, activité pas encore renseignée, ou déjà alignée). Un programme
+ * vidé ne touche à rien : la séance se règle alors dans le profil.
+ */
+export function withProgramSessions<P extends Profile>(profile: P, programDays: number, bmrKcal: number): P | null {
+  const d = profile.activityDetail;
+  if (!d || programDays <= 0 || d.sessionsPerWeek === programDays) return null;
+  const activityDetail = { ...d, sessionsPerWeek: programDays };
+  return {
+    ...profile,
+    activityDetail,
+    activity: nearestActivityLevel(detailFactor(activityDetail, bmrKcal, profile.weightKg))
+  };
+}

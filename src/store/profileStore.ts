@@ -6,6 +6,7 @@ import type { Food } from '@/types';
 import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, carbFloorKcal, bmr, tdee } from '@/lib/nutrition';
 import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, lastRecharge, shouldAutoRefeed, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
 import { smoothedCurrentKg, smoothedBodyFatPct } from '@/lib/trend';
+import { withProgramSessions } from '@/lib/activity';
 import { getTemplateForDate } from '@/lib/templates';
 import { addDays, dayKey, todayKey } from '@/lib/dates';
 import { MAX_CARRY_DAYS, applyCarryOver, carryOverFor, carrySettingsOf, planKcal } from '@/lib/estimateRebalance';
@@ -337,7 +338,11 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   settings: null,
   loaded: false,
   async load() {
-    const [profile, settings] = await Promise.all([profileRepo.get(), settingsRepo.get()]);
+    const [stored, settings] = await Promise.all([profileRepo.get(), settingsRepo.get()]);
+    // Activité renseignée avant que « Mon programme » n'en donne les séances : on aligne.
+    const synced = stored ? withProgramSessions(stored, settings?.trainingProgram?.length ?? 0, bmr(stored)) : null;
+    if (synced) await profileRepo.put(synced);
+    const profile = synced ?? stored;
     set({ profile: profile ?? null, settings: settings ?? null, loaded: true });
   },
   async saveProfile(p) {
@@ -999,6 +1004,14 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Nouveau programme : les retraits à venir repartent de zéro.
     const skips = (settings.trainingSkips ?? []).filter((d) => d < today);
     await get().saveSettings({ ...withTrainingDays({ ...settings, trainingProgram: program }, kept, skips), planSnapshots });
+    // Le nombre de jours du programme EST le nombre de séances de l'activité (profil) :
+    // on l'aligne, et la maintenance suit (mode adaptatif).
+    const profile = get().profile;
+    const synced = profile ? withProgramSessions(profile, program.length, bmr(profile)) : null;
+    if (synced) {
+      await get().saveProfile(synced);
+      if (get().settings?.adaptiveTargets) await get().recalcTargetsFromWeight();
+    }
     await get().syncProgramSessions();
   },
 

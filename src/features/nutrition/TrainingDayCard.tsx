@@ -124,7 +124,7 @@ export function TrainingDayCard({ date }: { date: string }) {
             {past ? (active ? 'Séance faite' : 'Séance faite ?') : active ? 'Séance prévue' : 'Séance ce jour ?'}
           </div>
           <div className="text-xs text-text-muted mt-0.5">
-            {past ? (active ? 'Comptée dans ta semaine' : 'Compte-la dans ta semaine') : active ? 'Collation pré-training' : 'Galettes, miel, banane'}
+            {past ? (active ? 'Comptée dans ta semaine' : 'Compte-la dans ta semaine') : 'Collation pré-training'}
           </div>
         </div>
         {active ? (

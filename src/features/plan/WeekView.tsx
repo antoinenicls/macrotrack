@@ -919,12 +919,12 @@ export function WeekView({ open, onClose }: Props) {
               <p className="text-sm text-text-muted">Aperçu · {total} articles pour la semaine du {ranges.next}.</p>
             )}
 
-            {/* Séances prévues : fait entrer galettes / miel / banane dans la liste */}
+            {/* Séances prévues : fait entrer le bloc pré-training dans la liste */}
             <div className="flex items-center gap-3 pt-1">
               <Dumbbell size={16} className="shrink-0 text-brand" />
               <div className="flex-1 min-w-0 text-xs text-text-muted leading-snug">
                 <span className="font-semibold text-text">Séances prévues</span>
-                <br />{hasProgram ? 'selon ton programme' : 'galettes, miel, banane'}
+                <br />{hasProgram ? 'selon ton programme' : 'collation pré-training'}
               </div>
               {hasProgram ? (
                 <span className="shrink-0 px-3 text-sm font-bold tabular-nums">{plannedSessions}</span>

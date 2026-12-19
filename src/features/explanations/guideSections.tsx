@@ -325,7 +325,8 @@ export function buildGuide(c: GuideContext): GuideEntry[] {
             jusqu'à la fin de la semaine prochaine (un point sous le jour, dans Repas). Sans
             programme, tu déclares chaque séance, le jour même ou à l'avance. Ce jour-là, ta
             collation devient le <B>bloc pré-training</B> : 4 galettes de riz (30 g), 1 banane
-            (110 g) et du miel (14 g), des glucides rapides et digestes.
+            (110 g) et du miel (14 g), des glucides rapides et digestes. Touche ⇄ sur les galettes
+            pour les remplacer (rice pudding…) : « Toujours » vaut pour toutes tes séances.
           </p>
           <Bullets items={[
             <>Fromage blanc, whey et oléagineux de la collation sont <B>gardés</B> (à manger après la séance) ; seuls les fruits et appoints glucidiques sortent.</>,
@@ -404,7 +405,7 @@ Tendance (kg/sem) = pente de la droite ajustée
             <>Touche une ligne pour la mettre <B>dans le panier</B>.</>,
             <>L'icône colis la marque <B>déjà à la maison</B> : elle est déduite et ne revient pas.</>,
             <><B>Ajoute tout le reste</B> (capsules de café, déodorant, lessive…) avec « Ajouter un article » : l'article se range tout seul dans son rayon, reste dans la liste tant qu'il n'est pas pris, puis disparaît la semaine de courses suivante. « Déjà acheté » garde ton historique pour les remettre en un tap (ou les en retirer) ; le crayon permet de renommer un article, changer son rayon ou le retirer.</>,
-            <><B>Séances prévues</B> ajoute galettes, miel et bananes pour les séances de la semaine pas encore déclarées.</>
+            <><B>Séances prévues</B> ajoute ta collation pré-training pour les séances de la semaine pas encore déclarées.</>
           ]} />
         </>
       )
@@ -1075,7 +1076,7 @@ Protéines : ~2,4 g/kg de masse maigre`}</Formula>
           <Term t="Ingrédient d'appoint" d="Un aliment occasionnel que tu ajoutes ou retires du plan selon que tu en as." />
           <Term t="Repas estimé" d="Un repas non pesé (resto, plat d'un proche) dont l'app estime les macros." />
           <Term t="Report" d="Le surplus d'un repas estimé retiré des jours suivants quand la journée ne peut pas l'absorber." />
-          <Term t="Collation pré-training" d="Galettes de riz, miel et banane avant ta séance, déclarée le jour même ou à l'avance." />
+          <Term t="Collation pré-training" d="Glucides rapides avant ta séance (galettes de riz ou leur remplaçant, miel, banane), déclarée le jour même ou à l'avance." />
           <Term t="Synthèse musculaire (MPS)" d="La construction de muscle après un repas protéiné ; maximale vers 0,4 g/kg par repas." />
           <Term t="Adaptation métabolique" d="La baisse de dépense quand on sèche longtemps. Les pauses diète la limitent." />
           <Term t="Refeed / Jour de recharge" d="Journée à maintenance via les glucides, pour recharger le glycogène." />

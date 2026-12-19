@@ -23,7 +23,7 @@ import { fmtG, fmtKcal } from '@/lib/format';
 import { getTemplateForDate } from '@/lib/templates';
 import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, projectedDayKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
-import { isFullPrep, partialBoxSlots } from '@/lib/mealPrep';
+import { isFullPrep, partialBoxSlots, preppedSlotsOf } from '@/lib/mealPrep';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from './TrainingDayCard';
 import { PrepDayCard } from './PrepDayCard';
@@ -171,6 +171,8 @@ export function LoggingPage() {
   const preppedDates = new Set(Object.keys(settings?.prepDays ?? {}));
   const partialPrepDates = new Set(Object.entries(settings?.prepDays ?? {}).filter(([, e]) => !isFullPrep(e)).map(([d]) => d));
   const prepEntry = settings?.prepDays?.[date];
+  // Repas préparés de ce jour : badge « Préparé » sur leur carte.
+  const preppedSlots = preppedSlotsOf(prepEntry, dayPlan);
   // Séances prévues, marquées d'un point dans la bande de jours.
   const sessionDates = new Set(
     settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => d < todayKey() || isTrainingDeclared(settings, d, todayKey())) : []
@@ -306,6 +308,7 @@ export function LoggingPage() {
             meal={meal}
             template={tpl}
             baseTemplate={dayPlan.find((p) => p.slot === slot)}
+            prepped={preppedSlots.includes(slot)}
             editable={canEdit}
             onEditPress={(mealId, idx, item) => handleEdit(slot, mealId, idx, item)}
             onRemove={(idx) => handleRemove(slot, idx)}

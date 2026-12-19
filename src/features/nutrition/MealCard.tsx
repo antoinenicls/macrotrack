@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SwipeAction, Button, NumberInput, IconButton } from '@/components/ui';
-import { CheckCircle2, CircleDot, Circle, PlusCircle, Check, Pencil, Sunrise, Sun, Moon, Cookie, UtensilsCrossed, Trash2, Repeat } from 'lucide-react';
+import { CheckCircle2, CircleDot, Circle, PlusCircle, Check, Pencil, Sunrise, Sun, Moon, Cookie, UtensilsCrossed, Trash2, Repeat, Package } from 'lucide-react';
 import { useFoodsStore } from '@/store/foodsStore';
 import { macrosForItem, sumMacros } from '@/lib/nutrition';
 import { templatePortionState } from '@/lib/portions';
@@ -29,6 +29,8 @@ interface Props {
   onSwap: (foodId: string, grams: number, cooked: boolean) => void;
   /** Édite un repas extérieur déjà loggé (rouvre le sélecteur de catégorie). */
   onEditEstimate: (mealId: string, index: number, item: MealItem) => void;
+  /** Repas préparé (meal prep) : ses quantités sont bloquées. */
+  prepped?: boolean;
 }
 
 // Rose/magenta "portion entamée" — volontairement TRÈS distinct des couleurs de repas
@@ -55,7 +57,7 @@ const SLOT_IDENTITY: Record<MealSlot, { icon: typeof Sunrise; bg: string }> = {
  */
 export function MealCard({
   slot, meal, template, baseTemplate, editable = true,
-  onEditPress, onRemove, onSetPortion, onEatOut, onEditEstimate, onSwap
+  onEditPress, onRemove, onSetPortion, onEatOut, onEditEstimate, onSwap, prepped = false
 }: Props) {
   const byId = useFoodsStore((s) => s.byId);
   const items = meal?.items ?? [];
@@ -104,9 +106,21 @@ export function MealCard({
           <Icon size={21} strokeWidth={2.4} style={{ color: 'rgb(var(--c-text))' }} />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-display text-[19px] font-extrabold leading-tight tracking-[-0.03em]" style={{ color: 'rgb(var(--c-text))' }}>
-            {MEAL_LABEL[slot]}
-          </h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="font-display text-[19px] font-extrabold leading-tight tracking-[-0.03em]" style={{ color: 'rgb(var(--c-text))' }}>
+              {MEAL_LABEL[slot]}
+            </h3>
+            {/* Meal prep : visible sur le repas lui-même, sans remonter à la carte du jour. */}
+            {prepped && (
+              <span
+                className="inline-flex h-6 shrink-0 items-center gap-1 rounded-pill px-2 text-[11px] font-bold"
+                style={{ backgroundColor: 'rgb(var(--c-success-soft))', color: 'rgb(var(--c-success))', border: '1px solid rgba(16, 185, 129, 0.3)' }}
+              >
+                <Package size={12} strokeWidth={2.5} />
+                Préparé
+              </span>
+            )}
+          </div>
           <div className="num mt-0.5 text-[12px] font-semibold text-text-muted">
             {fmtKcal(totals.kcal)} · P {fmtG(totals.protein)} · G {fmtG(totals.carbs)} · L {fmtG(totals.fat)}
           </div>

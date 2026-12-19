@@ -1,4 +1,5 @@
 import type { Food, PlanTemplateMeal } from '@/types';
+import { toNativeGrams, fromNativeGrams } from './nutrition';
 
 /* =========================================================================
  *  Sélection d'aliments + base « obligatoire » (par RÔLE).
@@ -100,6 +101,24 @@ export function effectiveAllowedIds(selectedFoodIds: string[] | undefined, allFo
   return new Set(selectedFoodIds ?? allFoodIds);
 }
 
+/**
+ * Féculent de REPAS (riz, pâtes, pommes de terre : se cuit, a un facteur de cuisson) ou
+ * glucide « rapide » (galettes, crèmes de riz, rice pudding, flocons : se mange tel quel).
+ * Les deux ne se remplacent pas l'un l'autre : 105 g de galettes au déjeuner à la place du
+ * riz, c'est une assiette absurde, même à macros égales.
+ */
+export function carbKind(food: Pick<Food, 'cookedFactor'>): 'meal' | 'quick' {
+  return food.cookedFactor != null ? 'meal' : 'quick';
+}
+
+/** Une pièce d'un aliment qui se compte (« 1 pomme moyenne » = 150 g), en grammes natifs. */
+function pieceGrams(food: Food): number | null {
+  if (!food.portionStepG) return null;
+  return food.commonServings?.[0]?.grams ?? null;
+}
+
+type SubItem = PlanTemplateMeal['items'][number] & { fractional?: boolean };
+
 /** Distance entre profils macro (P,C,L /100g), en g/100g. */
 function macroDistance(a: Food, b: Food): number {
   return Math.sqrt(
@@ -183,18 +202,21 @@ export function substituteRotationToAllowed(
   const substitute = (
     it: PlanTemplateMeal['items'][number],
     du: Map<string, number>
-  ): PlanTemplateMeal['items'][number] | null => {
+  ): SubItem | null => {
     if (allowedIds.has(it.foodId)) return it;
     const orig = foodById(it.foodId);
     if (!orig) return it;
     const forbidden = isForbidden?.(orig) ?? false;
     const role = foodRole(orig);
     if (role === 'other') return forbidden ? null : it;
-    const candidates = allowedByRole.get(role);
-    if (!candidates || candidates.length === 0) {
+    const all = allowedByRole.get(role);
+    if (!all || all.length === 0) {
       // Rôle non couvert : on garde l'original (repli sûr), SAUF s'il est interdit.
       return forbidden ? null : it;
     }
+    // Féculent de repas ↔ féculent de repas, glucide rapide ↔ glucide rapide (repli : tous).
+    const sameKind = role === 'carb' ? all.filter((c) => carbKind(c) === carbKind(orig)) : all;
+    const candidates = sameKind.length > 0 ? sameKind : all;
 
     const band = comparableCandidates(orig, candidates);
     let pick = band[0];
@@ -205,18 +227,40 @@ export function substituteRotationToAllowed(
     }
     du.set(pick.id, (du.get(pick.id) ?? 0) + 1);
     weekUse.set(pick.id, (weekUse.get(pick.id) ?? 0) + 1);
-    return { ...it, foodId: pick.id };
+    // Quantité de départ ÉQUIVALENTE (le solveur affine ensuite), dans une unité que l'aliment
+    // connaît (pas de galettes « cuites ») : protéines égales pour une protéine, volume égal
+    // pour un légume, calories égales sinon. Plafonnée à la portion max de l'aliment.
+    const cooked = pick.cookedFactor != null ? it.cooked : pick.state === 'cooked';
+    const nativeOrig = toNativeGrams(orig, it.grams, it.cooked);
+    const per = (f: Food) => (role === 'protein' ? f.proteinPer100g : f.kcalPer100g);
+    const equal = role !== 'veg' && per(orig) > 0 && per(pick) > 0;
+    const native = Math.min(equal ? (nativeOrig * per(orig)) / per(pick) : nativeOrig, pick.portionMaxG ?? Infinity);
+    const piece = role === 'fruit' ? pieceGrams(pick) : null;
+    if (piece) {
+      // Fruit : en pièces entières. Moins de ¾ de fruit : voir le repas (cf. plus bas).
+      const pieces = native / piece;
+      if (pieces < 0.75) return { ...it, foodId: pick.id, grams: piece, cooked, fractional: true };
+      return { ...it, foodId: pick.id, grams: Math.max(1, Math.round(pieces)) * piece, cooked };
+    }
+    return { ...it, foodId: pick.id, grams: Math.max(1, Math.round(fromNativeGrams(pick, native, cooked))), cooked };
   };
 
   const out: Record<string, PlanTemplateMeal[]> = {};
   for (const [day, meals] of Object.entries(rotation)) {
     const du = dayUse.get(day)!;
-    out[day] = meals.map((m) => ({
-      slot: m.slot,
-      items: m.items
-        .map((it) => substitute(it, du))
-        .filter((it): it is PlanTemplateMeal['items'][number] => it !== null)
-    }));
+    out[day] = meals.map((m) => {
+      const subbed = m.items.map((it) => substitute(it, du)).filter((it): it is SubItem => it !== null);
+      const isFruit = (id: string) => { const f = foodById(id); return !!f && foodRole(f) === 'fruit'; };
+      const fruits = subbed.filter((it) => isFruit(it.foodId)).length;
+      const items: PlanTemplateMeal['items'] = [];
+      for (const { fractional, ...item } of subbed) {
+        // Moins de ¾ d'un fruit à côté d'un autre fruit du repas : mieux vaut ne manger que
+        // l'autre (pas de « 81 g de pomme » avec la banane). Seul fruit du repas : une pièce.
+        if (fractional && fruits > 1) continue;
+        items.push(item);
+      }
+      return { slot: m.slot, items };
+    });
   }
   return out;
 }

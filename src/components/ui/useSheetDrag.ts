@@ -43,6 +43,8 @@ export function useSheetDrag(
     let horizontal = false;
     let dragging = false;
     let inContent = false;
+    // Zone qui défile DANS le contenu (liste imbriquée) sous le doigt, s'il y en a une.
+    let nested: HTMLElement | null = null;
 
     const place = (px: number, animate: boolean) => {
       panel.style.transition = animate ? 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)' : 'none';
@@ -59,6 +61,11 @@ export function useSheetDrag(
       offset = 0;
       decided = horizontal = dragging = false;
       inContent = scroller.contains(e.target as Node);
+      nested = null;
+      for (let el = e.target as HTMLElement | null; el && el !== scroller; el = el.parentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) { nested = el; break; }
+      }
     };
 
     const onMove = (e: TouchEvent) => {
@@ -70,7 +77,7 @@ export function useSheetDrag(
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
         decided = true;
         horizontal = Math.abs(dx) > Math.abs(dy);
-        dragging = !horizontal && dy > 0 && (!inContent || scroller.scrollTop <= 0);
+        dragging = !horizontal && dy > 0 && (!inContent || (scroller.scrollTop <= 0 && (!nested || nested.scrollTop <= 0)));
         // Part de la position actuelle du doigt : la feuille ne saute pas de 6 px.
         if (dragging) startY = t.clientY;
       }
@@ -86,7 +93,7 @@ export function useSheetDrag(
         return;
       }
       // La feuille ne suit pas le doigt : rien à faire défiler → pas de rebond.
-      const scrollable = inContent && scroller.scrollHeight > scroller.clientHeight + 1;
+      const scrollable = inContent && (!!nested || scroller.scrollHeight > scroller.clientHeight + 1);
       if (!scrollable) e.preventDefault();
     };
 

@@ -68,7 +68,7 @@ const BY_ID: Record<string, Aisle> = {
   'whey': 'complements', 'whey-esn': 'complements', 'rice-pudding-esn': 'complements',
   'oeuf-entier': 'cremerie', 'fromage-blanc-0': 'cremerie',
   'riz-blanc-sec': 'epicerie-salee', 'riz-complet-sec': 'epicerie-salee',
-  'pates-completes-sec': 'epicerie-salee', 'flocons-avoine': 'epicerie-salee',
+  'pates-completes-sec': 'epicerie-salee', 'pates-sec': 'epicerie-salee', 'flocons-avoine': 'epicerie-salee',
   'lentilles-seches': 'epicerie-salee', 'huile-olive': 'epicerie-salee',
   'amandes': 'gouter', 'noix': 'gouter', 'beurre-cacahuete': 'gouter',
   'chocolat-noir-80': 'gouter', 'datte': 'gouter',

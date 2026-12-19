@@ -80,9 +80,9 @@ describe('substituteRotationToAllowed — remplacement par rôle', () => {
     // poulet (protéine) → seule protéine autorisée = œuf ; brocoli (légume) → haricots verts
     expect(out['1'][0].items[0].foodId).toBe('oeuf-entier');
     expect(out['1'][0].items[2].foodId).toBe('haricots-verts');
-    // grammage & état cru/cuit conservés (le solveur rescale ensuite)
-    expect(out['1'][0].items[0].grams).toBe(150);
-    expect(out['1'][0].items[0].cooked).toBe(true);
+    // Protéines équivalentes, plafonnées à la portion max ; l'œuf ne se pèse pas « cuit ».
+    expect(out['1'][0].items[0].grams).toBe(300);
+    expect(out['1'][0].items[0].cooked).toBe(false);
   });
 
   it('choisit le substitut au profil macro le plus proche', () => {
@@ -163,5 +163,35 @@ describe('substituteRotationToAllowed — variété des substituts', () => {
     const a = proteinsOf(substituteRotationToAllowed(steakDays(6), allowed, byId));
     const b = proteinsOf(substituteRotationToAllowed(steakDays(6), allowed, byId));
     expect(a).toEqual(b);
+  });
+});
+
+describe('substitution : des assiettes réalistes', () => {
+  const meal = (slot: PlanTemplateMeal['slot'], items: Array<[string, number, boolean?]>): PlanTemplateMeal =>
+    ({ slot, items: items.map(([foodId, grams, cooked]) => ({ foodId, grams, cooked: !!cooked })) });
+  const without = (...ids: string[]) => new Set(allIds.filter((id) => !ids.includes(id)));
+
+  it('un féculent de repas n’est jamais remplacé par des galettes ou une crème de riz', () => {
+    const rot = { '1': [meal('dejeuner', [['poulet-blanc-cru', 150, true], ['riz-blanc-sec', 180, true]])] };
+    const out = substituteRotationToAllowed(rot, without('riz-blanc-sec'), byId);
+    const carb = byId(out['1'][0].items[1].foodId)!;
+    expect(carb.cookedFactor).toBeDefined();
+    expect(['galettes-riz-complet', 'creme-de-riz-vanille', 'creme-de-riz-chocolat', 'rice-pudding-esn', 'flocons-avoine']).not.toContain(carb.id);
+  });
+
+  it('pas de bout de pomme à côté d’une banane : le kiwi remplacé disparaît', () => {
+    const rot = { '1': [meal('petit-dej', [['fromage-blanc-0', 200], ['banane', 110], ['kiwi', 80]])] };
+    const allowed = new Set(allIds.filter((id) => !['kiwi', 'fruits-rouges-surgeles', 'datte'].includes(id)));
+    const out = substituteRotationToAllowed(rot, allowed, byId);
+    const ids = out['1'][0].items.map((it) => it.foodId);
+    expect(ids).toContain('banane');
+    expect(ids.filter((id) => byId(id)?.category === 'fruit')).toHaveLength(1);
+  });
+
+  it('seul fruit du repas : une pièce entière', () => {
+    const rot = { '1': [meal('collation', [['fromage-blanc-0', 200], ['kiwi', 80]])] };
+    const allowed = new Set(allIds.filter((id) => !['kiwi', 'banane', 'fruits-rouges-surgeles', 'datte'].includes(id)));
+    const out = substituteRotationToAllowed(rot, allowed, byId);
+    expect(out['1'][0].items[1]).toEqual({ foodId: 'pomme', grams: 150, cooked: false });
   });
 });

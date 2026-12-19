@@ -126,7 +126,9 @@ export function SwapSheet({ open, onClose, target, dateKey }: Props) {
             « Plan → Aliments → Mes aliments » pour pouvoir échanger celui-ci.
           </p>
         ) : (
-          <div className="space-y-1.5 max-h-[45vh] overflow-y-auto">
+          // Pas de zone qui défile dans la feuille : c'est la feuille entière qui défile
+          // (une liste imbriquée restait bloquée tant que rien n'était choisi).
+          <div className="space-y-1.5">
             {candidates.map((c) => {
               const on = picked?.food.id === c.food.id;
               return (
@@ -175,7 +177,8 @@ export function SwapSheet({ open, onClose, target, dateKey }: Props) {
         )}
 
         {picked && (
-          <div className="space-y-2">
+          // Collés en bas de la feuille : atteignables même au milieu d'une longue liste.
+          <div className="sticky bottom-0 -mx-4 px-4 pt-3 pb-1 space-y-2 bg-surface border-t border-border">
             <Button block onClick={applyToday} disabled={busy}>
               Juste aujourd'hui
             </Button>

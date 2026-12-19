@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-19-equivalences',
+    title: 'Des remplacements plus réalistes',
+    body: "Un riz décoché devient des pâtes ou des pommes de terre, plus des galettes. Les fruits restent entiers : plus de bout de pomme à côté de ta banane. Pâtes blanches ajoutées, et la liste des alternatives défile enfin."
+  },
+  {
     id: '2026-12-19-seances-passees',
     title: 'Séances passées : visibles et modifiables',
     body: "Dans Repas, les jours passés de la semaine montrent tes séances faites. Tu peux en compter une, la retirer, ou remettre sur mardi une séance déplacée par erreur."

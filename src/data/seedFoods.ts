@@ -74,6 +74,10 @@ export const SEED_FOODS: SeedFood[] = [
   { id: 'riz-complet-sec',   name: 'Riz complet (sec)',       kcalPer100g: 350, proteinPer100g: 7.5,  carbsPer100g: 73, fatPer100g: 2.5, category: 'glucide', isCustom: false, state: 'raw', cookedFactor: 2.5, portionMaxG: 200,
     nutrients: ['fibres'],
     commonServings: [{ label: '1 portion sèche', grams: 80 }] },
+  // Pâtes de semoule de blé dur (Rummo, étiquette pour 100 g sec).
+  { id: 'pates-sec',         name: 'Pâtes (sec)',             kcalPer100g: 356, proteinPer100g: 14.5, carbsPer100g: 69.5, fatPer100g: 1.6, category: 'glucide', isCustom: false, state: 'raw', cookedFactor: 2.2, portionMaxG: 200,
+    tags: ['gluten'],
+    commonServings: [{ label: '1 portion sèche', grams: 80 }] },
   { id: 'pates-completes-sec', name: 'Pâtes complètes (sec)', kcalPer100g: 350, proteinPer100g: 13,   carbsPer100g: 65, fatPer100g: 2.5, category: 'glucide', isCustom: false, state: 'raw', cookedFactor: 2.2, portionMaxG: 200,
     nutrients: ['fibres'],
     tags: ['gluten'],
@@ -197,7 +201,8 @@ export const SEED_FOODS: SeedFood[] = [
 // v15 : galettes de riz complet Regain + miel de fleurs (collation pré-training des jours
 // de séance, cf. lib/trainingDay).
 // v16 : « Steak haché 5% » renommé « Viande hachée 5% » (même id, mêmes macros).
-// v17 : whey ESN Designer + rice pudding ESN (alternatives whey / galettes pré-training).
+// v17 : whey ESN Designer + rice pudding ESN (alternatives whey / galettes pré-training),
+// pâtes blanches (Rummo).
 export const SEED_VERSION = 17;
 
 /**

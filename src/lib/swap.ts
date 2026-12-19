@@ -1,6 +1,6 @@
 import type { Food, PlanTemplateMeal } from '@/types';
 import { toNativeGrams, fromNativeGrams } from './nutrition';
-import { foodRole } from './foodSelection';
+import { carbKind, foodRole } from './foodSelection';
 import { quantizeGrams, portionLabel } from './portions';
 import { mergeMealItems } from './templates';
 
@@ -115,6 +115,7 @@ export function swapCandidates(
   const role = foodRole(from);
   if (role === 'other') return [];
 
+  const sameKind = (f: Food) => (carbKind(f) === carbKind(from) ? 1 : 0);
   const distance = (f: Food) => Math.sqrt(
     (f.proteinPer100g - from.proteinPer100g) ** 2 +
     (f.carbsPer100g - from.carbsPer100g) ** 2 +
@@ -134,8 +135,12 @@ export function swapCandidates(
         pieces: portionLabel(food, g, cooked)
       };
     })
+    // Féculent de repas d'abord pour un féculent de repas (riz, pâtes avant galettes ou
+    // crème de riz), et inversement.
     .sort((a, b) =>
-      (a.allowed === b.allowed ? 0 : a.allowed ? -1 : 1) || distance(a.food) - distance(b.food)
+      (a.allowed === b.allowed ? 0 : a.allowed ? -1 : 1) ||
+      (role === 'carb' ? sameKind(b.food) - sameKind(a.food) : 0) ||
+      distance(a.food) - distance(b.food)
     );
 }
 

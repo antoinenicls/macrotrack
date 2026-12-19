@@ -14,10 +14,8 @@ import type { FullSettings } from '@/services/repositories/settingsRepo';
  * Le cuit/cru retenu est celui de la première occurrence : dans le seul cas qui produit un
  * doublon (deux fois le même aliment, même état), les deux coïncident.
  */
-export function mergeMealItems(
-  items: Array<{ foodId: string; grams: number; cooked: boolean }>
-): Array<{ foodId: string; grams: number; cooked: boolean }> {
-  const byFood = new Map<string, { foodId: string; grams: number; cooked: boolean }>();
+export function mergeMealItems<T extends { foodId: string; grams: number; cooked: boolean }>(items: T[]): T[] {
+  const byFood = new Map<string, T>();
   for (const it of items) {
     const prev = byFood.get(it.foodId);
     if (prev) prev.grams = Math.round((prev.grams + it.grams) * 10) / 10;

@@ -104,5 +104,10 @@ export interface Meal {
 /** Plan type : configuration utilisateur, pas un Meal réel. */
 export interface PlanTemplateMeal {
   slot: MealSlot;
-  items: Array<{ foodId: string; grams: number; cooked: boolean }>;
+  /**
+   * `preWorkout` : élément de la collation pré-training d'un jour de séance (cf.
+   * lib/trainingDay). Marque le bloc quel que soit l'aliment choisi (galettes ou leur
+   * alternative). Absent sur les plans écrits avant : les galettes y servent de repère.
+   */
+  items: Array<{ foodId: string; grams: number; cooked: boolean; preWorkout?: boolean }>;
 }

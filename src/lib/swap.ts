@@ -214,7 +214,8 @@ export function swapInDayPlan(
         const from = foodById(it.foodId);
         if (!from) return it;
         const cooked = swapCookedFlag(to, it.cooked);
-        return { foodId: to.id, grams: equivalentGrams(from, it.grams, it.cooked, to, cooked), cooked };
+        // Un aliment du bloc pré-training remplacé reste dans le bloc (repère du jour de séance).
+        return { foodId: to.id, grams: equivalentGrams(from, it.grams, it.cooked, to, cooked), cooked, ...(it.preWorkout ? { preWorkout: true } : {}) };
       }))
     };
   });

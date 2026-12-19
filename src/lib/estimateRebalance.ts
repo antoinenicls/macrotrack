@@ -2,7 +2,7 @@ import type { Food, MacroTargets, Meal, MealSlot, PlanTemplateMeal } from '@/typ
 import { macrosForItem, sumMacros } from './nutrition';
 import { addDays, dayKey, parseDayKey } from './dates';
 import { quantizeGrams } from './portions';
-import { FLEXIBLE, MIN_SHARE, PRE_WORKOUT_ITEMS, itemsTotals } from './trainingDay';
+import { FLEXIBLE, MIN_SHARE, isPreWorkoutItem, itemsTotals } from './trainingDay';
 
 /* =========================================================================
  *  Repas ESTIMÉ (non pesé) : le reste de la journée se recale autour.
@@ -62,7 +62,6 @@ export function carrySettingsOf(settings: { estimateCarry?: Partial<CarrySetting
   return { ...DEFAULT_CARRY, ...settings?.estimateCarry };
 }
 
-const BLOCK_IDS = new Set(PRE_WORKOUT_ITEMS.map((it) => it.foodId));
 
 export interface EstimateRebalance {
   /** Plan du jour à afficher (inchangé sans repas estimé). */
@@ -124,9 +123,9 @@ export function rebalanceForEstimates(
   for (const s of estimatedSlots) eligible.delete(s);
 
   const result = { ...none, deltaKcal: Math.round(deltaKcal), proteinGapG: Math.max(0, Math.round(proteinGap)) };
-  const isFlexible = (slot: MealSlot, foodId: string) =>
-    eligible.has(slot) && !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
-  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it.foodId))), byId).kcal;
+  const isFlexible = (slot: MealSlot, it: { foodId: string; preWorkout?: boolean }) =>
+    eligible.has(slot) && !isPreWorkoutItem(it) && FLEXIBLE.has(byId(it.foodId)?.category ?? '');
+  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it))), byId).kcal;
 
   // Surplus à résorber : l'écart, plafonné au dépassement de la journée si la cible est connue.
   const excess = deltaKcal > 0 && targetKcal != null
@@ -142,7 +141,7 @@ export function rebalanceForEstimates(
   const next = plan.map((m) => ({
     slot: m.slot,
     items: m.items.map((it) => {
-      if (!isFlexible(m.slot, it.foodId)) return it;
+      if (!isFlexible(m.slot, it)) return it;
       const grams = quantizeGrams(byId(it.foodId), it.grams * share, it.cooked);
       if (grams !== it.grams) adjustedSlots.add(m.slot);
       return { ...it, grams };
@@ -228,15 +227,15 @@ export function applyCarryOver(
   frozen: readonly MealSlot[] = []
 ): PlanTemplateMeal[] {
   if (kcal <= 0) return plan;
-  const isFlexible = (slot: MealSlot, foodId: string) =>
-    !frozen.includes(slot) && !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
-  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it.foodId))), byId).kcal;
+  const isFlexible = (slot: MealSlot, it: { foodId: string; preWorkout?: boolean }) =>
+    !frozen.includes(slot) && !isPreWorkoutItem(it) && FLEXIBLE.has(byId(it.foodId)?.category ?? '');
+  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it))), byId).kcal;
   if (flexKcal <= 0) return plan;
   const share = Math.max(MIN_SHARE, 1 - kcal / flexKcal);
   return plan.map((m) => ({
     slot: m.slot,
     items: m.items.map((it) =>
-      isFlexible(m.slot, it.foodId) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
+      isFlexible(m.slot, it) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
     )
   }));
 }

@@ -55,6 +55,11 @@ export const SEED_FOODS: SeedFood[] = [
   { id: 'whey',              name: 'Whey isolate/native fraise (Nutrimuscle)', kcalPer100g: 369, proteinPer100g: 80, carbsPer100g: 9.7, fatPer100g: 0.9, category: 'proteine', isCustom: false, state: 'raw', portionMaxG: 60, portionStepG: 15,
     tags: ['lacte'],
     commonServings: [{ label: '1 dose', grams: 30 }, { label: '1/2 dose', grams: 15 }] },
+  // Whey ESN Designer, goût Leons Cereal (étiquette, pour 100 g). Alternative à la whey
+  // Nutrimuscle (même rôle). Pépites de céréales : marquée gluten par prudence.
+  { id: 'whey-esn',          name: 'Whey Designer Leons Cereal (ESN)', kcalPer100g: 370, proteinPer100g: 73, carbsPer100g: 11, fatPer100g: 4.4, category: 'proteine', isCustom: false, state: 'raw', portionMaxG: 60, portionStepG: 15,
+    tags: ['lacte', 'gluten'],
+    commonServings: [{ label: '1 dose', grams: 30 }, { label: '1/2 dose', grams: 15 }] },
 
   // Tofu ferme : SEULE source de protéines de la base qui survive à un profil végétalien
   // (toutes les autres portent viande / poisson / œuf / lacté). Sans lui, ce profil vide
@@ -93,6 +98,9 @@ export const SEED_FOODS: SeedFood[] = [
   { id: 'galettes-riz-complet', name: 'Galettes de riz complet (Regain)', kcalPer100g: 385, proteinPer100g: 8.4, carbsPer100g: 80, fatPer100g: 2.6, category: 'glucide', isCustom: false, state: 'raw', portionMaxG: 120, portionStepG: 7.5,
     nutrients: ['fibres'],
     commonServings: [{ label: '1 galette', grams: 7.5 }, { label: '4 galettes', grams: 30 }] },
+  // Rice pudding ESN Designer, neutre (étiquette, pour 100 g, poudre) : alternative aux
+  // galettes dans la collation pré-training (glucides rapides, quasi sans gras ni fibres).
+  { id: 'rice-pudding-esn',  name: 'Rice pudding neutre (ESN)', kcalPer100g: 365, proteinPer100g: 8, carbsPer100g: 81, fatPer100g: 1, category: 'glucide', isCustom: false, state: 'raw', portionMaxG: 150 },
   // Miel de fleurs Lune de Miel (Open Food Facts, EAN 3088540255279). Rangé en « autre » :
   // le moteur de substitution ne doit jamais le proposer à la place d'un féculent.
   { id: 'miel-fleurs',       name: 'Miel de fleurs (Lune de Miel)', kcalPer100g: 320, proteinPer100g: 0, carbsPer100g: 80, fatPer100g: 0, category: 'autre', isCustom: false, state: 'raw', portionMaxG: 40,
@@ -189,7 +197,8 @@ export const SEED_FOODS: SeedFood[] = [
 // v15 : galettes de riz complet Regain + miel de fleurs (collation pré-training des jours
 // de séance, cf. lib/trainingDay).
 // v16 : « Steak haché 5% » renommé « Viande hachée 5% » (même id, mêmes macros).
-export const SEED_VERSION = 16;
+// v17 : whey ESN Designer + rice pudding ESN (alternatives whey / galettes pré-training).
+export const SEED_VERSION = 17;
 
 /**
  * Aliments retirés du seed entre versions. Supprimés au prochain démarrage

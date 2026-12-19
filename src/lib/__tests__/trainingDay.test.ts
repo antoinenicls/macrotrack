@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK, trainingDaysOf, isTrainingDeclared, isoWeekday, weekStartKey, canAddSession, moveTargets, programDatesToSchedule, programHorizonEnd, withSlotFrom } from '../trainingDay';
+import { buildTrainingDayPlan, itemsTotals, PRE_WORKOUT_ITEMS, isTrainingDay, pendingTrainingItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK, trainingDaysOf, isTrainingDeclared, isoWeekday, weekStartKey, canAddSession, moveTargets, programDatesToSchedule, programHorizonEnd, withSlotFrom, preWorkoutItems } from '../trainingDay';
+import { swapInDayPlan } from '../swap';
 import { SEED_WEEKLY_ROTATION, scaleRotationToTargets } from '@/data/seedWeeklyRotation';
 import { SEED_FOODS } from '@/data/seedFoods';
 import type { Food, PlanTemplateMeal } from '@/types';
@@ -20,7 +21,7 @@ describe('buildTrainingDayPlan', () => {
     expect(ids).toContain('amandes');
     expect(ids).not.toContain('fruits-rouges-surgeles');
     for (const b of PRE_WORKOUT_ITEMS) {
-      expect(collation(out)).toContainEqual(b);
+      expect(collation(out)).toContainEqual({ ...b, preWorkout: true });
     }
   });
 
@@ -210,5 +211,31 @@ describe('programme d’entraînement : jours fixes, plafond, déplacements', ()
     expect(r.find((m) => m.slot === 'dejeuner')!.items[0].grams).toBe(60);
     expect(r.find((m) => m.slot === 'collation')!.items[0].foodId).toBe('skyr');
     expect(withSlotFrom(plan, []).some((m) => m.slot === 'collation')).toBe(false);
+  });
+});
+
+describe('bloc pré-training : alternatives', () => {
+  const foods = new Map(SEED_FOODS.map((f) => [f.id, { ...f, createdAt: 0 }]));
+  const resolve = (id: string) => foods.get(id);
+
+  it('galettes remplacées durablement par le rice pudding ESN : à calories égales, toujours un jour de séance', () => {
+    const block = preWorkoutItems(resolve, { 'galettes-riz-complet': 'rice-pudding-esn' });
+    const pudding = block.find((it) => it.foodId === 'rice-pudding-esn')!;
+    expect(pudding.preWorkout).toBe(true);
+    expect(block.some((it) => it.foodId === 'galettes-riz-complet')).toBe(false);
+    // 30 g de galettes ≈ 115 kcal → ~32 g de rice pudding.
+    expect(Math.abs(pudding.grams * 3.65 - 30 * 3.85)).toBeLessThan(6);
+    expect(isTrainingDay([{ items: block }])).toBe(true);
+  });
+
+  it('le rice pudding mangé hors séance ne fait pas un jour de séance', () => {
+    expect(isTrainingDay([{ items: [{ foodId: 'rice-pudding-esn', grams: 40, cooked: false }] }])).toBe(false);
+  });
+
+  it('remplacement « juste ce jour-là » dans le bloc : il reste marqué', () => {
+    const plan = [{ slot: 'collation' as const, items: preWorkoutItems(resolve) }];
+    const out = swapInDayPlan(plan, 'collation', 'galettes-riz-complet', resolve('rice-pudding-esn')!, resolve);
+    expect(isTrainingDay(out)).toBe(true);
+    expect(out[0].items.find((it) => it.foodId === 'rice-pudding-esn')?.preWorkout).toBe(true);
   });
 });

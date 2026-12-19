@@ -90,7 +90,7 @@ describe('rebalanceForEstimates', () => {
     const training = buildTrainingDayPlan(monday, byId);
     const out = rebalanceForEstimates(training, dayWith('main-copieux'), byId);
     const collation = out.plan.find((m) => m.slot === 'collation')!.items;
-    for (const b of PRE_WORKOUT_ITEMS) expect(collation).toContainEqual(b);
+    for (const b of PRE_WORKOUT_ITEMS) expect(collation).toContainEqual({ ...b, preWorkout: true });
   });
 
   it('protéines manquantes signalées vs le repas prévu', () => {

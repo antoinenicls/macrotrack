@@ -65,7 +65,7 @@ const BY_ID: Record<string, Aisle> = {
   'courgette': 'produce',
   'poulet-blanc-cru': 'boucherie', 'steak-hache-5-cru': 'boucherie',
   'sardines-boite': 'conserves', 'thon-naturel': 'conserves',
-  'whey': 'complements',
+  'whey': 'complements', 'whey-esn': 'complements', 'rice-pudding-esn': 'complements',
   'oeuf-entier': 'cremerie', 'fromage-blanc-0': 'cremerie',
   'riz-blanc-sec': 'epicerie-salee', 'riz-complet-sec': 'epicerie-salee',
   'pates-completes-sec': 'epicerie-salee', 'flocons-avoine': 'epicerie-salee',

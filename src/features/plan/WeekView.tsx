@@ -25,7 +25,7 @@ import { uid } from '@/lib/id';
 import { useUIStore } from '@/store/uiStore';
 import { ShoppingAddBar } from './ShoppingAddBar';
 import { toBuyGrams, isFullyStocked } from '@/lib/pantry';
-import { isTrainingDay, pendingTrainingItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK } from '@/lib/trainingDay';
+import { isTrainingDay, pendingTrainingItems, preWorkoutItems, shoppingDayMeals, DEFAULT_SESSIONS_PER_WEEK } from '@/lib/trainingDay';
 import { isExcluded } from '@/lib/diet';
 import { isDiscrete } from '@/lib/portions';
 import { sanitizeSkips, toggleSkip, isRestock, sessionsLeftInRange } from '@/lib/shoppingRange';
@@ -462,11 +462,11 @@ export function WeekView({ open, onClose }: Props) {
       const seenToday = new Set<string>();
       for (const meal of day.meals) for (const it of meal.items) add(it, seenToday, 1);
     }
-    const extra = pendingTrainingItems(sessionsLeft, 0, isBlocked);
+    const extra = pendingTrainingItems(sessionsLeft, 0, isBlocked, preWorkoutItems(byId, settings?.foodSwaps, isBlocked));
     const seenExtra = new Set<string>();
     for (const it of extra) add(it, seenExtra, sessionsLeft);
     return Array.from(map.values());
-  }, [rangeDays, byId, sessionsLeft, isBlocked]);
+  }, [rangeDays, byId, sessionsLeft, isBlocked, settings?.foodSwaps]);
 
   // Regroupe la liste de courses par rayon (ordre de parcours en magasin). Les articles
   // ajoutés à la main ne concernent que la semaine de courses (pas l'aperçu d'après).

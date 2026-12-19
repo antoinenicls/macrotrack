@@ -1183,7 +1183,7 @@ function templateWithoutSnapshot(dateKey: string, settings: FullSettings): PlanT
 
 /** Plan de séance du jour, en respectant les exclusions du profil alimentaire. */
 function trainingPlan(day: PlanTemplateMeal[], settings: FullSettings, byId: (id: string) => Food | undefined): PlanTemplateMeal[] {
-  return buildTrainingDayPlan(day, byId, (id) => isExcluded(byId(id), settings.excludedTags));
+  return buildTrainingDayPlan(day, byId, (id) => isExcluded(byId(id), settings.excludedTags), settings.foodSwaps);
 }
 
 interface PrepAccumulator {

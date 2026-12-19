@@ -1,7 +1,8 @@
-import type { PlanTemplateMeal } from '@/types';
+import type { Food, PlanTemplateMeal } from '@/types';
 import type { FoodResolver } from '@/data/seedWeeklyRotation';
 import { toNativeGrams } from './nutrition';
 import { quantizeGrams } from './portions';
+import { equivalentGrams, swapCookedFlag } from './swap';
 
 /* =========================================================================
  *  Jour de SÉANCE : collation pré-training pour une seule date.
@@ -31,6 +32,40 @@ export const PRE_WORKOUT_ITEMS: PlanTemplateMeal['items'] = [
   { foodId: 'banane', grams: 110, cooked: false },
   { foodId: 'miel-fleurs', grams: 14, cooked: false }
 ];
+
+const BLOCK_IDS = new Set(PRE_WORKOUT_ITEMS.map((it) => it.foodId));
+
+/**
+ * Élément du bloc pré-training ? Marqué `preWorkout`, ou aliment du bloc d'origine (plans
+ * écrits avant le marquage). Le bloc est servi tel quel : aucun recalage ne le touche.
+ */
+export function isPreWorkoutItem(it: { foodId: string; preWorkout?: boolean }): boolean {
+  return !!it.preWorkout || BLOCK_IDS.has(it.foodId);
+}
+
+/**
+ * Bloc pré-training de l'utilisateur : ses remplacements durables y sont appliqués
+ * (galettes → rice pudding, à calories égales), chaque élément marqué `preWorkout`.
+ * `isBlocked` écarte un aliment exclu par le profil alimentaire.
+ */
+export function preWorkoutItems(
+  byId: (id: string) => Food | undefined,
+  swaps?: Record<string, string>,
+  isBlocked?: (foodId: string) => boolean
+): PlanTemplateMeal['items'] {
+  const out: PlanTemplateMeal['items'] = [];
+  for (const it of PRE_WORKOUT_ITEMS) {
+    const from = byId(it.foodId);
+    const to = swaps?.[it.foodId] ? byId(swaps[it.foodId]) : undefined;
+    if (to && from && !(isBlocked?.(to.id) ?? false)) {
+      const cooked = swapCookedFlag(to, it.cooked);
+      out.push({ foodId: to.id, grams: equivalentGrams(from, it.grams, it.cooked, to, cooked), cooked, preWorkout: true });
+    } else if (from && !(isBlocked?.(it.foodId) ?? false)) {
+      out.push({ ...it, preWorkout: true });
+    }
+  }
+  return out;
+}
 
 /**
  * Séances déclarées, par date. `previous` = plan figé de ce jour AVANT la séance (absent =
@@ -178,9 +213,9 @@ export function withSlotFrom(plan: PlanTemplateMeal[], source: PlanTemplateMeal[
 export const DEFAULT_SESSIONS_PER_WEEK = 0;
 
 /** Une journée (plan ou log) est une journée de séance si elle contient le bloc pré-training. */
-export function isTrainingDay(meals: Array<{ items: Array<{ foodId: string }> }>): boolean {
+export function isTrainingDay(meals: Array<{ items: Array<{ foodId: string; preWorkout?: boolean }> }>): boolean {
   const marker = PRE_WORKOUT_ITEMS[0].foodId;
-  return meals.some((m) => m.items.some((it) => it.foodId === marker));
+  return meals.some((m) => m.items.some((it) => it.preWorkout || it.foodId === marker));
 }
 
 /**
@@ -191,11 +226,13 @@ export function isTrainingDay(meals: Array<{ items: Array<{ foodId: string }> }>
 export function pendingTrainingItems(
   sessionsPerWeek: number,
   sessionsAlreadyCounted: number,
-  isBlocked?: (foodId: string) => boolean
+  isBlocked?: (foodId: string) => boolean,
+  /** Bloc de l'utilisateur (cf. preWorkoutItems), le bloc d'origine sinon. */
+  block: PlanTemplateMeal['items'] = PRE_WORKOUT_ITEMS
 ): PlanTemplateMeal['items'] {
   const left = Math.max(0, Math.round(sessionsPerWeek) - sessionsAlreadyCounted);
   if (left === 0) return [];
-  return PRE_WORKOUT_ITEMS
+  return block
     .filter((it) => !(isBlocked?.(it.foodId) ?? false))
     .map((it) => ({ ...it, grams: it.grams * left }));
 }
@@ -253,9 +290,11 @@ const allItems = (day: PlanTemplateMeal[]) => day.flatMap((m) => m.items);
 export function buildTrainingDayPlan(
   day: PlanTemplateMeal[],
   byId: FoodResolver,
-  isBlocked?: (foodId: string) => boolean
+  isBlocked?: (foodId: string) => boolean,
+  /** Remplacements durables (galettes → rice pudding…), appliqués au bloc. */
+  swaps?: Record<string, string>
 ): PlanTemplateMeal[] {
-  const block = PRE_WORKOUT_ITEMS.filter((it) => byId(it.foodId) && !(isBlocked?.(it.foodId) ?? false));
+  const block = preWorkoutItems(byId as (id: string) => Food | undefined, swaps, isBlocked);
   const targetKcal = itemsTotals(allItems(day), byId).kcal;
 
   // Collation réduite à ses protéines et oléagineux ; le bloc la complète à la fin.

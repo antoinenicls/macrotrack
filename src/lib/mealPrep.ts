@@ -1,7 +1,7 @@
 import type { Food, MealSlot, PlanTemplateMeal } from '@/types';
 import { MEAL_SLOTS } from '@/types/meal';
 import { quantizeGrams } from './portions';
-import { FLEXIBLE, MIN_SHARE, PRE_WORKOUT_ITEMS, itemsTotals } from './trainingDay';
+import { FLEXIBLE, MIN_SHARE, isPreWorkoutItem, itemsTotals } from './trainingDay';
 import { MAX_SHARE } from './estimateRebalance';
 
 /* =========================================================================
@@ -40,7 +40,6 @@ export const partialBoxSlots = (entry: PrepEntry | undefined): MealSlot[] => ent
 
 /** En dessous de cet écart (kcal), on ne touche pas aux repas restants (bruit d'arrondi). */
 const MIN_FIT_KCAL = 20;
-const BLOCK_IDS = new Set(PRE_WORKOUT_ITEMS.map((it) => it.foodId));
 
 /**
  * Plan `base` (ce que la journée serait sans meal prep) dont les repas `slots` sont
@@ -64,15 +63,15 @@ export function fitAroundBoxes(
   ];
   const kcal = (p: PlanTemplateMeal[]) => itemsTotals(p.flatMap((m) => m.items), byId).kcal;
   const wanted = kcal(base) - kcal(merged);
-  const isFlexible = (slot: MealSlot, foodId: string) =>
-    !fixed.has(slot) && !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
-  const flexKcal = itemsTotals(merged.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it.foodId))), byId).kcal;
+  const isFlexible = (slot: MealSlot, it: { foodId: string; preWorkout?: boolean }) =>
+    !fixed.has(slot) && !isPreWorkoutItem(it) && FLEXIBLE.has(byId(it.foodId)?.category ?? '');
+  const flexKcal = itemsTotals(merged.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it))), byId).kcal;
   if (flexKcal <= 0 || Math.abs(wanted) < MIN_FIT_KCAL) return merged;
   const share = Math.min(MAX_SHARE, Math.max(MIN_SHARE, 1 + wanted / flexKcal));
   return merged.map((m) => ({
     slot: m.slot,
     items: m.items.map((it) =>
-      isFlexible(m.slot, it.foodId) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
+      isFlexible(m.slot, it) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
     )
   }));
 }

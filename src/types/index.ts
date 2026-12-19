@@ -113,8 +113,10 @@ export interface AppSettings {
    * ne les modifient plus, une séance n'y déplace que la collation, et la liste de courses
    * ne les compte plus. `previous` = snapshot de ce jour avant la coche (restauré si on
    * décoche), `wasAuto` = la séance de ce jour était posée d'office par le programme.
+   * `slots` = repas préparés (les autres suivent la cible et absorbent l'écart, cf.
+   * lib/mealPrep) ; ABSENT = journée entière (format d'origine, toujours valide).
    */
-  prepDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; wasAuto?: boolean }>;
+  prepDays?: Record<string, { previous?: import('./meal').PlanTemplateMeal[]; wasAuto?: boolean; slots?: import('./meal').MealSlot[] }>;
   /**
    * Surplus NON COMPENSABLE (kcal) d'un jour avec repas estimé, par date : reporté sur les
    * jours suivants (cf. lib/estimateRebalance). Tenu à jour par l'onglet Repas, purgé au-delà

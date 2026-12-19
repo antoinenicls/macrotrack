@@ -13,6 +13,8 @@ interface Props {
   markedDates?: Set<string>;
   /** Jours marqués d'un point vert (meal prep fait). */
   preppedDates?: Set<string>;
+  /** Parmi `preppedDates`, ceux préparés en partie (certains repas) : point pâle. */
+  partialPrepDates?: Set<string>;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  *  - Tap → change de jour.
  *  - Auto-scroll pour garder le jour sélectionné visible et centré.
  */
-export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates, preppedDates }: Props) {
+export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates, preppedDates, partialPrepDates }: Props) {
   const today = todayKey();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -82,7 +84,9 @@ export function DayStrip({ selectedDate, onSelect, weeks = 2, markedDates, prepp
                   <span aria-label="séance" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white' : 'bg-brand'}`} />
                 )}
                 {preppedDates?.has(d) && (
-                  <span aria-label="meal prep fait" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white/70' : 'bg-success'}`} />
+                  partialPrepDates?.has(d)
+                    ? <span aria-label="meal prep en partie" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white/40' : 'bg-success/40'}`} />
+                    : <span aria-label="meal prep fait" className={`h-1 w-1 rounded-full ${isSelected ? 'bg-white/70' : 'bg-success'}`} />
                 )}
               </span>
             )}

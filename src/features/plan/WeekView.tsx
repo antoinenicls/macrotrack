@@ -15,6 +15,7 @@ import { macrosForItem, sumMacros, toNativeGrams } from '@/lib/nutrition';
 import { fmtG, fmtKcal, describeServing, rawEquivLabel } from '@/lib/format';
 import { getTemplateForDate } from '@/lib/templates';
 import { applyCarryOver, carryOverFor, carrySettingsOf, planKcal } from '@/lib/estimateRebalance';
+import { isFullPrep, partialBoxSlots } from '@/lib/mealPrep';
 import { aisleForFood, AISLE_EMOJI, AISLE_LABEL, AISLE_ORDER, type Aisle } from '@/lib/aisles';
 import {
   addExtra, editExtra, forgetRecent, purgeBought, removeExtra, setExtraChecked, uncheckAllExtras,
@@ -378,7 +379,8 @@ export function WeekView({ open, onClose }: Props) {
         // Plan type — choisit le template du jour (rotation hebdo si configurée), allégé
         // d'un éventuel report de repas estimé des jours précédents.
         const tpl = getTemplateForDate(d, settings);
-        const tplForDay = applyCarryOver(tpl, carryOverFor(d, settings.estimateSurplus, planKcal(tpl, byId), carrySettingsOf(settings), !!settings.prepDays?.[d]), byId);
+        const prep = settings.prepDays?.[d];
+        const tplForDay = applyCarryOver(tpl, carryOverFor(d, settings.estimateSurplus, planKcal(tpl, byId), carrySettingsOf(settings), isFullPrep(prep)), byId, partialBoxSlots(prep));
         const plannedMeals = tplForDay.map((t) => ({ slot: t.slot, items: t.items }));
         const isPastOrToday = d <= today;
         if (isPastOrToday) {
@@ -406,25 +408,32 @@ export function WeekView({ open, onClose }: Props) {
   );
   // La liste compte le PLAN de chaque jour, jamais le log (cf. shoppingDayMeals) : un
   // aliment mangé hors plan n'y entre pas, et un jour entamé compte en entier.
+  // Meal prep par repas : les repas préparés sont déjà achetés, ils sortent de la liste.
+  const prepDays = settings?.prepDays;
   const shopDays = useMemo(
-    () => days.map((d) => ({ date: d.date, meals: shoppingDayMeals(d.plannedMeals, d.source === 'logged' ? d.meals : [], isBlocked) })),
-    [days, isBlocked]
+    () => days.map((d) => {
+      const meals = shoppingDayMeals(d.plannedMeals, d.source === 'logged' ? d.meals : [], isBlocked);
+      const boxes = partialBoxSlots(prepDays?.[d.date]);
+      // Séance comptée même si sa collation est déjà en boîte (sinon la liste la rajouterait).
+      return { date: d.date, training: isTrainingDay(meals), meals: boxes.length ? meals.filter((m) => !boxes.includes(m.slot)) : meals };
+    }),
+    [days, isBlocked, prepDays]
   );
   // Jours comptés dans la liste : toute la semaine, ou seulement ceux qui restent.
-  // Jours au meal prep fait : déjà achetés et cuisinés, ils sortent de la liste.
-  const prepDays = settings?.prepDays;
-  const isPrepped = (d: string) => !!prepDays?.[d];
+  // Jours entièrement préparés : déjà achetés et cuisinés, ils sortent de la liste.
+  const isPrepped = (d: string) => isFullPrep(prepDays?.[d]);
+  const isPartPrepped = (d: string) => !!prepDays?.[d] && !isPrepped(d);
   const rangeDays = useMemo(
-    () => shopDays.filter((d) => !skips.has(d.date) && !prepDays?.[d.date]),
+    () => shopDays.filter((d) => !skips.has(d.date) && !isFullPrep(prepDays?.[d.date])),
     [shopDays, skips, prepDays]
   );
   // Programme réglé : chaque séance est déjà posée dans son jour (bloc compris), rien à ajouter.
   const hasProgram = (settings?.trainingProgram?.length ?? 0) > 0;
-  const plannedSessions = useMemo(() => rangeDays.filter((d) => isTrainingDay(d.meals)).length, [rangeDays]);
+  const plannedSessions = useMemo(() => rangeDays.filter((d) => d.training).length, [rangeDays]);
   const sessionsLeft = useMemo(() => {
     if (hasProgram) return 0;
-    const inRange = rangeDays.filter((d) => isTrainingDay(d.meals)).length;
-    const outside = shopDays.filter((d) => (skips.has(d.date) || prepDays?.[d.date]) && isTrainingDay(d.meals)).length;
+    const inRange = rangeDays.filter((d) => d.training).length;
+    const outside = shopDays.filter((d) => (skips.has(d.date) || isFullPrep(prepDays?.[d.date])) && d.training).length;
     return sessionsLeftInRange(sessionsPerWeek, outside, inRange, rangeDays.length);
   }, [shopDays, rangeDays, skips, sessionsPerWeek, hasProgram, prepDays]);
   const setSessionsPerWeek = (n: number) => {
@@ -853,6 +862,8 @@ export function WeekView({ open, onClose }: Props) {
           <div className="grid grid-cols-7 -mx-0.5">
             {dates.map((d) => {
               const done = isPrepped(d);
+              // Certains repas seulement (choisis dans Repas) : toucher prépare toute la journée.
+              const part = isPartPrepped(d);
               const past = d < today;
               const date = new Date(`${d}T12:00:00`);
               return (
@@ -862,12 +873,12 @@ export function WeekView({ open, onClose }: Props) {
                   disabled={past}
                   onClick={() => { haptic(done ? 'light' : 'success'); void setPrepDone([d], !done); }}
                   aria-pressed={done}
-                  aria-label={`${formatHumanDate(d)}${done ? ' (préparé)' : ''}`}
+                  aria-label={`${formatHumanDate(d)}${done ? ' (préparé)' : part ? ' (en partie préparé)' : ''}`}
                   className="group h-12 p-0.5 touch-manipulation select-none disabled:opacity-40"
                 >
                   <span
                     className={`h-full rounded-xl flex flex-col items-center justify-center gap-0.5 transition-[transform,background-color,color] duration-100 group-active:scale-90 ${
-                      done ? 'bg-success text-white' : 'bg-surface-hi text-text-muted'
+                      done ? 'bg-success text-white' : part ? 'bg-success/15 text-success ring-1 ring-inset ring-success/40' : 'bg-surface-hi text-text-muted'
                     }`}
                   >
                     <span className="text-[10px] font-semibold uppercase leading-none">{format(date, 'EEEEE', { locale: fr })}</span>

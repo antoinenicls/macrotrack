@@ -8,6 +8,7 @@ import { useUIStore } from '@/store/uiStore';
 import { todayKey, parseDayKey, addDays, dayKey } from '@/lib/dates';
 import { isTrainingDeclared, moveTargets, trainingDaysOf, weekDates } from '@/lib/trainingDay';
 import { haptic } from '@/lib/haptic';
+import { isFullPrep } from '@/lib/mealPrep';
 
 /** « aujourd'hui », « demain », sinon le nom du jour (la bande de jours couvre 2 semaines). */
 function dayWord(day: string, today: string): string {
@@ -51,6 +52,9 @@ export function TrainingDayCard({ date }: { date: string }) {
   const programCount = settings.trainingProgram?.length ?? 0;
   // Meal prep fait ce jour : les boîtes ne bougent jamais (le choix ne se pose pas).
   const prepped = !!settings.prepDays?.[day];
+  const prepNote = isFullPrep(settings.prepDays?.[day])
+    ? 'Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.'
+    : 'Repas préparés ce jour : tes boîtes ne bougent pas, les autres repas sont recalés.';
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -150,7 +154,7 @@ export function TrainingDayCard({ date }: { date: string }) {
             {/* Avant les jours : toucher un jour déplace aussitôt, le choix doit être fait d'abord. */}
             {targets.length > 0 && prepped && (
               <p className="rounded-xl bg-alt px-3.5 py-3 text-[13px] text-text-muted leading-snug">
-                Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.
+                {prepNote}
               </p>
             )}
             {targets.length > 0 && !prepped && keepBoxesRow}
@@ -175,7 +179,7 @@ export function TrainingDayCard({ date }: { date: string }) {
           </p>
           {prepped && (
             <p className="rounded-xl bg-alt px-3.5 py-3 text-[13px] text-text-muted leading-snug">
-              Repas préparés ce jour : tes boîtes ne bougent pas, seule la collation pré-training change de jour.
+              {prepNote}
             </p>
           )}
           {!prepped && keepBoxesRow}

@@ -411,19 +411,20 @@ Tendance (kg/sem) = pente de la droite ajustée
     {
       id: 'meal-prep', group: 'daily', icon: Package,
       title: 'Meal prep',
-      summary: 'Coche les jours dont les repas sont cuisinés : leurs quantités ne bougent plus.',
-      keywords: 'meal prep batch cooking boites preparer cuisine avance bloquer quantites fait coche',
+      summary: 'Coche les repas cuisinés : leurs quantités ne bougent plus, le reste suit ta cible.',
+      keywords: 'meal prep batch cooking boites preparer cuisine avance bloquer quantites fait coche repas dejeuner diner petit dej collation',
       body: (
         <>
           <Where>Repas → un jour → « Meal prep fait ? » · ou Vue semaine → « Meal prep fait »</Where>
           <p>
-            Quand tu as cuisiné les repas d'un ou plusieurs jours, coche-les. Un point vert les
-            marque dans la bande de jours, à côté du point bleu des séances.
+            Coche les repas que tu as cuisinés (ou « Tout » pour la journée). Un point vert les
+            marque dans la bande de jours, pâle si une partie seulement est prête.
           </p>
           <Bullets items={[
-            <>Les quantités sont <B>bloquées</B> telles qu'affichées : ni le coach ni un report de repas estimé ne les changent plus.</>,
-            <>Déplacer une séance d'un jour préparé ne change <B>que la collation</B> : tes boîtes restent telles quelles.</>,
-            <>La <B>liste de courses</B> ne compte plus ces jours : c'est déjà acheté.</>
+            <>Les repas cochés sont <B>bloqués</B> tels qu'affichés : ni le coach ni un report de repas estimé ne les changent plus.</>,
+            <>Les autres <B>suivent ta cible</B> et absorbent l'écart : la cible baisse après ta pesée, le dîner baisse un peu plus pour que la journée tombe juste.</>,
+            <>Une séance posée ou déplacée ne change, dans tes boîtes, que la collation.</>,
+            <>La <B>liste de courses</B> ne compte plus les repas préparés : c'est déjà acheté.</>
           ]} />
           <Note>Décoche pour que le jour suive de nouveau ta cible.</Note>
         </>

@@ -23,6 +23,7 @@ import { fmtG, fmtKcal } from '@/lib/format';
 import { getTemplateForDate } from '@/lib/templates';
 import { activeSlotsOf } from '@/lib/mealStructure';
 import { applyCarryOver, carryOverFor, carryPerDay, carrySettingsOf, pendingSlots, planKcal, projectedDayKcal, rebalanceForEstimates, reduceTargets } from '@/lib/estimateRebalance';
+import { isFullPrep, partialBoxSlots } from '@/lib/mealPrep';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from './TrainingDayCard';
 import { PrepDayCard } from './PrepDayCard';
@@ -168,6 +169,8 @@ export function LoggingPage() {
   const dayPlan = settings ? getTemplateForDate(date, settings) : [];
   // Jours au meal prep fait, marqués d'un point vert dans la bande de jours.
   const preppedDates = new Set(Object.keys(settings?.prepDays ?? {}));
+  const partialPrepDates = new Set(Object.entries(settings?.prepDays ?? {}).filter(([, e]) => !isFullPrep(e)).map(([d]) => d));
+  const prepEntry = settings?.prepDays?.[date];
   // Séances prévues, marquées d'un point dans la bande de jours.
   const sessionDates = new Set(
     settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => isTrainingDeclared(settings, d, todayKey())) : []
@@ -175,12 +178,12 @@ export function LoggingPage() {
   // Surplus d'un repas estimé des jours précédents, reporté sur celui-ci (féculents et gras).
   const dayKcal = planKcal(dayPlan, byId);
   const carry = carrySettingsOf(settings);
-  const carryIn = carryOverFor(date, settings?.estimateSurplus, dayKcal, carry, !!settings?.prepDays?.[date]);
+  const carryIn = carryOverFor(date, settings?.estimateSurplus, dayKcal, carry, isFullPrep(prepEntry));
   const targets = baseTargets ? reduceTargets(baseTargets, carryIn) : null;
   // Repas estimé (non pesé) : les repas restants se recalent pour garder la journée sur sa cible.
   // Plafonné au dépassement réel de la journée : un plan du jour sous la cible ne fait ni
   // rogner le dîner ni reporter un surplus qui n'existe pas.
-  const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId), meals, byId, targets?.kcal);
+  const rebalance = rebalanceForEstimates(applyCarryOver(dayPlan, carryIn, byId, partialBoxSlots(prepEntry)), meals, byId, targets?.kcal);
 
   // Mémorise le surplus non compensable d'AUJOURD'HUI pour le reporter sur les suivants.
   // Seulement une fois le log du jour et les aliments chargés (sinon surplus faussé). C'est une
@@ -218,7 +221,7 @@ export function LoggingPage() {
       </button>
 
       {/* Bande de jours pour naviguer */}
-      <DayStrip selectedDate={date} onSelect={setDate} markedDates={sessionDates} preppedDates={preppedDates} />
+      <DayStrip selectedDate={date} onSelect={setDate} markedDates={sessionDates} preppedDates={preppedDates} partialPrepDates={partialPrepDates} />
 
       {/* Bannière de contexte selon le jour */}
       {!isToday && (

@@ -172,3 +172,71 @@ describe('remplacement « juste ce jour-là » : le jour suit toujours le coach'
     expect(slot(s.planSnapshots?.[b], 'dejeuner')).toBe(slot(s.weeklyTemplates?.['2'], 'dejeuner'));
   });
 });
+
+describe('meal prep par repas', () => {
+  async function kcalOf(plan: PlanTemplateMeal[] | undefined) {
+    const { useFoodsStore } = await import('@/store/foodsStore');
+    const { planKcal } = await import('@/lib/estimateRebalance');
+    return planKcal(plan ?? [], useFoodsStore.getState().byId);
+  }
+  async function planOf(date: string) {
+    const { useProfileStore } = await import('@/store/profileStore');
+    const { getTemplateForDate } = await import('@/lib/templates');
+    return getTemplateForDate(date, useProfileStore.getState().settings!);
+  }
+
+  it('déjeuner préparé, cible baissée : la boîte ne bouge pas, le reste absorbe la baisse', async () => {
+    const store = await boot();
+    const { b } = nextPair();
+    const before = await planOf(b);
+    const lunch = slot(before, 'dejeuner');
+    const kcalBefore = await kcalOf(before);
+
+    await store.getState().setPrepSlots(b, ['dejeuner']);
+    let s = store.getState().settings!;
+    expect(s.prepDays?.[b]?.slots).toEqual(['dejeuner']);
+    expect(slot(await planOf(b), 'dejeuner')).toBe(lunch);
+
+    await store.getState().applyTargetKcal(store.getState().profile!.targetKcal! - 200);
+    s = store.getState().settings!;
+    const after = await planOf(b);
+    expect(slot(after, 'dejeuner')).toBe(lunch);
+    // La journée suit la nouvelle rotation (à l'arrondi des portions près), pas l'ancienne.
+    const rotation = s.weeklyTemplates!['2'];
+    expect(Math.abs((await kcalOf(after)) - (await kcalOf(rotation)))).toBeLessThan(40);
+    expect(await kcalOf(after)).toBeLessThan(kcalBefore - 120);
+    // Les repas non préparés, eux, ont suivi.
+    expect(slot(after, 'diner')).not.toBe(slot(before, 'diner'));
+  });
+
+  it('tous les repas cochés = journée entière ; décocher rend le jour à la cible', async () => {
+    const store = await boot();
+    const { b } = nextPair();
+    const slots = (await planOf(b)).filter((m) => m.items.length > 0).map((m) => m.slot);
+    await store.getState().setPrepSlots(b, slots);
+    expect(store.getState().settings!.prepDays?.[b]).toBeDefined();
+    expect(store.getState().settings!.prepDays?.[b]?.slots).toBeUndefined();
+
+    await store.getState().setPrepSlots(b, slots.filter((x) => x !== 'diner'));
+    expect(store.getState().settings!.prepDays?.[b]?.slots).not.toContain('diner');
+
+    await store.getState().setPrepSlots(b, []);
+    const s = store.getState().settings!;
+    expect(s.prepDays?.[b]).toBeUndefined();
+    expect(s.planSnapshots?.[b]).toBeUndefined();
+  });
+
+  it('ancien format (journée entière, sans `slots`) : relu tel quel, rien ne bouge au changement de cible', async () => {
+    const store = await boot();
+    const { b } = nextPair();
+    const frozen = await planOf(b);
+    // Réglages tels qu'écrits par la version précédente.
+    const s0 = store.getState().settings!;
+    await store.getState().saveSettings({ ...s0, planSnapshots: { ...s0.planSnapshots, [b]: frozen }, prepDays: { [b]: {} } });
+
+    await store.getState().applyTargetKcal(store.getState().profile!.targetKcal! - 300);
+    const s = store.getState().settings!;
+    expect(s.prepDays?.[b]).toEqual({});
+    expect(JSON.stringify(s.planSnapshots?.[b])).toBe(JSON.stringify(frozen));
+  });
+});

@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-19-meal-prep-repas',
+    title: 'Meal prep repas par repas',
+    body: "Dans Repas, coche seulement les repas que tu as cuisinés. Ils ne bougent plus, et les autres suivent ta cible : une pesée la veille ne bloque plus ta journée."
+  },
+  {
     id: '2026-12-11-report-repas-saute',
     title: 'Repas estimé : un repas sauté compte',
     body: "Le surplus reporté sur les jours suivants est recalculé le lendemain sur ce que tu as vraiment mangé. Tu sautes le dîner ? Rien n'est retiré à tort."

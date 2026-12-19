@@ -217,21 +217,26 @@ export function carryOverFor(
   return Math.round(Math.min(kcal, dayKcal * cfg.maxShare));
 }
 
-/** Retire `kcal` des féculents et du gras du plan (même pourcentage, protéines intactes). */
+/**
+ * Retire `kcal` des féculents et du gras du plan (même pourcentage, protéines intactes).
+ * `frozen` = repas déjà en boîtes (meal prep par repas) : ils ne bougent pas.
+ */
 export function applyCarryOver(
   plan: PlanTemplateMeal[],
   kcal: number,
-  byId: (id: string) => Food | undefined
+  byId: (id: string) => Food | undefined,
+  frozen: readonly MealSlot[] = []
 ): PlanTemplateMeal[] {
   if (kcal <= 0) return plan;
-  const isFlexible = (foodId: string) => !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
-  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(it.foodId))), byId).kcal;
+  const isFlexible = (slot: MealSlot, foodId: string) =>
+    !frozen.includes(slot) && !BLOCK_IDS.has(foodId) && FLEXIBLE.has(byId(foodId)?.category ?? '');
+  const flexKcal = itemsTotals(plan.flatMap((m) => m.items.filter((it) => isFlexible(m.slot, it.foodId))), byId).kcal;
   if (flexKcal <= 0) return plan;
   const share = Math.max(MIN_SHARE, 1 - kcal / flexKcal);
   return plan.map((m) => ({
     slot: m.slot,
     items: m.items.map((it) =>
-      isFlexible(it.foodId) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
+      isFlexible(m.slot, it.foodId) ? { ...it, grams: quantizeGrams(byId(it.foodId), it.grams * share, it.cooked) } : it
     )
   }));
 }

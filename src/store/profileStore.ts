@@ -5,7 +5,7 @@ import type { FullSettings } from '@/services/repositories/settingsRepo';
 import type { Food } from '@/types';
 import { computeMacrosFromGrams, proteinTargetG, fatTargetG, muscleSafeFloorKcal, carbFloorKcal, bmr, tdee, macrosForItem, sumMacros } from '@/lib/nutrition';
 import { computeAdaptiveTarget, estimateMaintenance, refeedGuidance, lastRecharge, shouldAutoRefeed, MAINTENANCE_WINDOW_DAYS } from '@/lib/coach';
-import { smoothedCurrentKg, smoothedBodyFatPct } from '@/lib/trend';
+import { smoothedCurrentKg, smoothedBodyFatPct, effectiveGoalWeightKg } from '@/lib/trend';
 import { withProgramSessions } from '@/lib/activity';
 import { getTemplateForDate } from '@/lib/templates';
 import { addDays, dayKey, todayKey } from '@/lib/dates';
@@ -545,10 +545,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // LISSÉ, pas une pesée isolée). En sèche : poids ≤ objectif ; en prise : poids ≥
     // objectif. Une seule fois : ensuite déficit 0 (+ rythmes 0) persisté → plus de
     // re-bascule.
+    // Objectif en %MG : converti en poids (masse maigre constante) sur les valeurs lissées.
+    const goalKg = effectiveGoalWeightKg(profile, weights);
     const goalReached =
-      profile.goalWeightKg != null && smoothed != null &&
-      ((mode === 'cut' && deficitRaw > 0 && smoothed <= profile.goalWeightKg + 0.1) ||
-       (mode === 'bulk' && deficitRaw < 0 && smoothed >= profile.goalWeightKg - 0.1));
+      goalKg != null && smoothed != null &&
+      ((mode === 'cut' && deficitRaw > 0 && smoothed <= goalKg + 0.1) ||
+       (mode === 'bulk' && deficitRaw < 0 && smoothed >= goalKg - 0.1));
     const deficit = goalReached ? 0 : deficitRaw;
     const effectiveMode: GoalMode = goalReached ? 'maintain' : mode;
     // 1re atteinte de l'objectif : on persistera la bascule même si la cible bouge peu.

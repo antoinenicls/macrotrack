@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTrend, buildValueTrend, trendStats, adjustmentHint, projectGoal, olsSlopePerDay, weightedOlsSlopePerDay, smoothedBodyFatPct, RATE_TOLERANCE } from '@/lib/trend';
+import { buildTrend, buildValueTrend, trendStats, adjustmentHint, projectGoal, olsSlopePerDay, weightedOlsSlopePerDay, smoothedBodyFatPct, RATE_TOLERANCE, weightForBodyFat, effectiveGoalWeightKg } from '@/lib/trend';
 import { weightSeries } from './fixtures';
 import type { WeightEntry } from '@/types';
 import { dayKey, subDays } from '@/lib/dates';
@@ -253,5 +253,26 @@ describe('smoothedBodyFatPct (lissage du %MG)', () => {
 
   it('rejette les valeurs hors plage physiologique (<=0 ou >=60)', () => {
     expect(smoothedBodyFatPct(bfSeries([0, 70, -3]))).toBeNull();
+  });
+});
+
+describe('objectif en % de masse grasse', () => {
+  const days = (n: number, kg: number, bf?: number): WeightEntry[] =>
+    Array.from({ length: n }, (_, i) => ({ date: dayKey(subDays(new Date(), n - 1 - i)), kg, ...(bf != null ? { bodyFatPct: bf } : {}) } as WeightEntry));
+
+  it('poids visé à masse maigre constante', () => {
+    expect(weightForBodyFat(80, 18, 12)).toBe(74.5);
+    expect(weightForBodyFat(80, 18, 18)).toBe(80);
+  });
+
+  it('le %MG visé remplace le poids cible, sur les valeurs lissées', () => {
+    const w = days(7, 80, 18);
+    expect(effectiveGoalWeightKg({ goalWeightKg: 70, goalBodyFatPct: 12 }, w)).toBe(74.5);
+    expect(effectiveGoalWeightKg({ goalWeightKg: 70 }, w)).toBe(70);
+  });
+
+  it('sans mesure de %MG ou %MG non suivi : pas de poids inventé', () => {
+    expect(effectiveGoalWeightKg({ goalWeightKg: 70, goalBodyFatPct: 12 }, days(7, 80))).toBeUndefined();
+    expect(effectiveGoalWeightKg({ goalWeightKg: 70, goalBodyFatPct: 12, useBodyFat: false }, days(7, 80, 18))).toBe(70);
   });
 });

@@ -68,6 +68,12 @@ export interface Profile {
   useBodyFat?: boolean;
   /** Poids cible (kg) pour la projection d'atteinte d'objectif (optionnel). */
   goalWeightKg?: number;
+  /**
+   * %MG visé (optionnel). Présent (et %MG suivi) : il REMPLACE `goalWeightKg`, converti en
+   * poids à masse maigre constante à chaque pesée (cf. lib/trend.effectiveGoalWeightKg).
+   * `goalWeightKg` est gardé tel quel pour revenir à un objectif de poids.
+   */
+  goalBodyFatPct?: number;
   /** Niveau d'activité. Avec `activityDetail`, c'est le niveau le plus proche (repère). */
   activity: ActivityLevel;
   /** Activité détaillée (optionnelle). Si présente, elle remplace `activity` dans les calculs. */

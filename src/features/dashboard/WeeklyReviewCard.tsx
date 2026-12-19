@@ -8,7 +8,7 @@ import { useFoodsStore } from '@/store/foodsStore';
 import { useProfileStore } from '@/store/profileStore';
 import { useLogStore } from '@/store/logStore';
 import { buildWeeklyReview, referenceTdeeForDrop } from '@/lib/coach';
-import { smoothedBodyFatPct } from '@/lib/trend';
+import { smoothedBodyFatPct, effectiveGoalWeightKg } from '@/lib/trend';
 import { fmtKcal, fmtDelta } from '@/lib/format';
 import { formatShortDate } from '@/lib/dates';
 
@@ -56,7 +56,7 @@ export function WeeklyReviewCard() {
     targetKcal: profile.targetKcal ?? null,
     deficitKcal: settings.deficitKcal ?? 400,
     mode: settings.goalMode,
-    goalWeightKg: profile.goalWeightKg,
+    goalWeightKg: effectiveGoalWeightKg(profile, weights),
     goalReachedAt: settings.goalReachedAt,
     slowdownGuardEnabled: settings.slowdownGuardEnabled ?? true,
     cutStartedAt: settings.cutStartedAt,

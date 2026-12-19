@@ -1,4 +1,4 @@
-import type { GoalMode, WeightEntry } from '@/types';
+import type { GoalMode, Profile, WeightEntry } from '@/types';
 import { lastNDays, dayKey, addDays, subDays, parseDayKey } from './dates';
 
 /**
@@ -327,4 +327,32 @@ export function adjustmentHint(entries: WeightEntry[], targetLossKgPerWeek = 0.4
     ? `Poids stable (${loss >= 0 ? '−' : '+'}${Math.abs(loss).toFixed(2)} kg/sem) : tu es bien au maintien 👍`
     : `Tu es dans la cible (${loss.toFixed(2)} kg/sem, visé ~${targetLossKgPerWeek.toFixed(2)}) 👍`;
   return { kind: 'in-range', deltaKcal: 0, weeklyKgPerWeek: w, message };
+}
+
+/**
+ * Poids correspondant à un %MG visé, à MASSE MAIGRE CONSTANTE : 80 kg à 18 % = 65,6 kg de
+ * masse maigre → 74,5 kg à 12 %. Arrondi à 0,1 kg. Hypothèse optimiste en sèche (on perd
+ * toujours un peu de muscle) : recalculé à chaque pesée, l'objectif se corrige tout seul.
+ */
+export function weightForBodyFat(kg: number, bodyFatPct: number, targetPct: number): number {
+  const lean = kg * (1 - bodyFatPct / 100);
+  return Math.round((lean / (1 - targetPct / 100)) * 10) / 10;
+}
+
+/**
+ * Poids cible EFFECTIF : celui du %MG visé (poids et %MG LISSÉS, une mesure isolée ne
+ * déplace pas l'objectif) quand il est réglé et mesurable, sinon le poids cible saisi.
+ * Atteindre ce poids revient à atteindre le %MG visé (à masse maigre égale).
+ */
+export function effectiveGoalWeightKg(
+  profile: Pick<Profile, 'goalWeightKg' | 'goalBodyFatPct' | 'useBodyFat'>,
+  weights: WeightEntry[]
+): number | undefined {
+  if (profile.goalBodyFatPct != null && profile.useBodyFat !== false) {
+    const kg = smoothedCurrentKg(weights);
+    const bf = smoothedBodyFatPct(weights);
+    if (kg != null && bf != null) return weightForBodyFat(kg, bf, profile.goalBodyFatPct);
+    return undefined;
+  }
+  return profile.goalWeightKg;
 }

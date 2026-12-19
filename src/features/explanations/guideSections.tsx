@@ -15,7 +15,7 @@ import {
   estimateMaintenance, computeAdaptiveTarget, refeedGuidance, dietBreakStatus, referenceTdeeForDrop,
   recoveryStatus, MAINTENANCE_WINDOW_DAYS, MAINTENANCE_HALF_LIFE_DAYS
 } from '@/lib/coach';
-import { adjustmentHint, RATE_TOLERANCE, trendStats, smoothedCurrentKg } from '@/lib/trend';
+import { adjustmentHint, RATE_TOLERANCE, trendStats, smoothedCurrentKg, effectiveGoalWeightKg } from '@/lib/trend';
 import { carrySettingsOf } from '@/lib/estimateRebalance';
 import { fmtKcal, fmtDelta, fmtKg } from '@/lib/format';
 import { GoalSimulator } from './GoalSimulator';
@@ -112,7 +112,7 @@ export function computeGuideContext(
     rateBand, rateBandLevel: level(rateBand.level), gainBand, gainBandLevel: level(gainBand.level),
     refeed, dietBreak, recovery,
     fatFloorPerKg, fatFloorPct, fatFloor: Math.max(fatFloorPerKg, fatFloorPct), fatApplied: fatTargetG(profile, targets.kcal),
-    trend: trendStats(weights), smoothed: smoothedCurrentKg(weights),
+    trend: trendStats(weights), smoothed: smoothedCurrentKg(weights), goalKg: effectiveGoalWeightKg(profile, weights),
     absoluteFloor: profile.sex === 'M' ? 1500 : 1200,
     carry: carrySettingsOf(settings),
     neededLogDays: Math.ceil(MAINTENANCE_WINDOW_DAYS * 0.6),
@@ -379,9 +379,10 @@ Tendance (kg/sem) = pente de la droite ajustée
             bouger tes cibles. Dans l'onglet Poids, glisser le doigt sur une courbe déplace le curseur
             au même jour sur l'autre.
           </Note>
-          {profile.goalWeightKg != null && (
+          {c.goalKg != null && (
             <Note>
-              <span aria-hidden>🎯 </span>Objectif de poids : <B>{fmtKg(profile.goalWeightKg)}</B>. Dès que
+              <span aria-hidden>🎯 </span>Objectif : <B>{fmtKg(c.goalKg)}</B>
+              {profile.goalBodyFatPct != null && profile.useBodyFat !== false && <> ({profile.goalBodyFatPct} % de masse grasse, à masse maigre constante)</>}. Dès que
               ta tendance lissée l'atteint, l'app passe <B>toute seule en maintien</B> et te le dit.
             </Note>
           )}

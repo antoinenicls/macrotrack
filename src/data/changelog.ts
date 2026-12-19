@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-19-objectif-masse-grasse',
+    title: 'Viser un % de masse grasse',
+    body: "Dans Poids › Objectif, choisis « Masse grasse » : l'app calcule le poids visé en gardant ta masse maigre, et le recalcule à chaque pesée."
+  },
+  {
     id: '2026-12-19-equivalences',
     title: 'Des remplacements plus réalistes',
     body: "Un riz décoché devient des pâtes ou des pommes de terre, plus des galettes. Les fruits restent entiers : plus de bout de pomme à côté de ta banane. Pâtes blanches ajoutées, et la liste des alternatives défile enfin."

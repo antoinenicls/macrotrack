@@ -158,9 +158,13 @@ export function canAddSession(program: number[] | undefined, days: TrainingDays,
   return sessionsInWeek(days, date) < program.length;
 }
 
-/** Jours où une séance peut être DÉPLACÉE : même semaine, pas passés, pas déjà en séance. */
+/**
+ * Jours où une séance peut être DÉPLACÉE : même semaine, pas déjà en séance. Un jour passé
+ * de la semaine en cours compte aussi : la séance y a eu lieu (ramenée par erreur sur un
+ * autre jour, ou faite plus tôt que prévu).
+ */
 export function moveTargets(days: TrainingDays, from: string, today: string): string[] {
-  return weekDates(from).filter((d) => d >= today && d !== from && !days[d]);
+  return weekDates(from).filter((d) => d >= weekStartKey(today) && d !== from && !days[d]);
 }
 
 /**

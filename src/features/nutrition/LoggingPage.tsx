@@ -27,7 +27,7 @@ import { isFullPrep, partialBoxSlots } from '@/lib/mealPrep';
 import { EstimateBalanceCard } from './EstimateBalanceCard';
 import { TrainingDayCard } from './TrainingDayCard';
 import { PrepDayCard } from './PrepDayCard';
-import { isTrainingDeclared, trainingDaysOf } from '@/lib/trainingDay';
+import { isTrainingDeclared, trainingDaysOf, weekStartKey } from '@/lib/trainingDay';
 
 type EditTarget = { mealId: string; index: number; item: MealItem; food: Food } | null;
 
@@ -173,7 +173,7 @@ export function LoggingPage() {
   const prepEntry = settings?.prepDays?.[date];
   // Séances prévues, marquées d'un point dans la bande de jours.
   const sessionDates = new Set(
-    settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => isTrainingDeclared(settings, d, todayKey())) : []
+    settings ? Object.keys(trainingDaysOf(settings, todayKey())).filter((d) => d < todayKey() || isTrainingDeclared(settings, d, todayKey())) : []
   );
   // Surplus d'un repas estimé des jours précédents, reporté sur celui-ci (féculents et gras).
   const dayKcal = planKcal(dayPlan, byId);
@@ -254,7 +254,7 @@ export function LoggingPage() {
 
       {/* Séance : déclarable aussi sur un jour à venir, pour préparer ses boîtes (meal prep)
           avec la collation pré-training et le reste du menu déjà recalés. */}
-      {(isToday || isFuture) && <TrainingDayCard date={date} />}
+      {date >= weekStartKey(todayKey()) && <TrainingDayCard date={date} />}
       {(isToday || isFuture) && <PrepDayCard date={date} />}
 
       {/* Édition verrouillée hors "aujourd'hui" : on consulte, on ne coche pas par défaut */}

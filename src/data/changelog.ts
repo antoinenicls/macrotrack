@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-19-seances-passees',
+    title: 'Séances passées : visibles et modifiables',
+    body: "Dans Repas, les jours passés de la semaine montrent tes séances faites. Tu peux en compter une, la retirer, ou remettre sur mardi une séance déplacée par erreur."
+  },
+  {
     id: '2026-12-19-esn',
     title: 'Whey et rice pudding ESN',
     body: "Nouveaux dans la base. Touche ⇄ sur tes galettes un jour de séance pour passer au rice pudding, ou sur ta whey pour la ESN : « Toujours » garde ton choix."

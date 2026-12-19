@@ -44,7 +44,9 @@ export function TrainingDayCard({ date }: { date: string }) {
   if (!settings) return null;
   const today = todayKey();
   const day = date;
-  const active = isTrainingDeclared(settings, day, today);
+  // Jour passé de la semaine : la séance y est seulement COMPTÉE (le menu est derrière nous).
+  const past = day < today;
+  const active = past ? !!trainingDaysOf(settings, today)[day] : isTrainingDeclared(settings, day, today);
   const weekDays = trainingDaysOf(settings, today);
   const targets = active ? moveTargets(weekDays, day, today) : [];
   // Semaine pleine : les autres séances de la semaine, passées comprises, à ramener ici.
@@ -65,13 +67,13 @@ export function TrainingDayCard({ date }: { date: string }) {
     haptic('selection');
     const r = await applyTraining(day);
     if (r === 'full') { setKeepBoxes(false); setFullOpen(true); }
-    else if (r === 'added') toast('🏋️ Séance ajoutée : ta collation passe en pré-training.', 'success');
+    else if (r === 'added') toast(past ? '🏋️ Séance comptée.' : '🏋️ Séance ajoutée : ta collation passe en pré-training.', 'success');
   });
   const remove = () => run(async () => {
     haptic('light');
     await clearTraining(day);
     setEditOpen(false);
-    toast('Séance retirée : collation habituelle rétablie.', 'info');
+    toast(past ? 'Séance retirée.' : 'Séance retirée : collation habituelle rétablie.', 'info');
   });
   const move = (to: string) => run(async () => {
     haptic('selection');
@@ -119,10 +121,10 @@ export function TrainingDayCard({ date }: { date: string }) {
           {/* Espace insécable avant « ? » : le point d'interrogation ne part jamais seul à la ligne. */}
           {/* Textes volontairement COURTS pour tenir chacun sur une ligne sans être coupés. */}
           <div className="text-sm font-semibold leading-tight">
-            {active ? 'Séance prévue' : 'Séance ce jour ?'}
+            {past ? (active ? 'Séance faite' : 'Séance faite ?') : active ? 'Séance prévue' : 'Séance ce jour ?'}
           </div>
           <div className="text-xs text-text-muted mt-0.5">
-            {active ? 'Collation pré-training' : 'Galettes, miel, banane'}
+            {past ? (active ? 'Comptée dans ta semaine' : 'Compte-la dans ta semaine') : active ? 'Collation pré-training' : 'Galettes, miel, banane'}
           </div>
         </div>
         {active ? (

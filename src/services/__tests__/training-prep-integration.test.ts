@@ -117,6 +117,44 @@ describe('programme + meal prep', () => {
   });
 });
 
+describe('séances des jours passés de la semaine', () => {
+  it('une séance ramenée sur samedi par erreur se remet sur mardi, où elle a eu lieu', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-30T09:00:00'));
+    const store = await boot();
+    await store.getState().setTrainingProgram([1, 2, 3, 4, 5]);
+
+    vi.setSystemTime(new Date('2026-12-05T09:00:00'));
+    const sat = '2026-12-05', tue = '2026-12-01';
+    await store.getState().moveTraining(tue, sat, false);
+    expect(hasBlock(store.getState().settings!.planSnapshots?.[sat])).toBe(true);
+
+    // Retour en arrière : la séance repart sur mardi (passé), samedi retrouve son menu.
+    await store.getState().moveTraining(sat, tue, false);
+    const s = store.getState().settings!;
+    expect(s.trainingDays?.[tue]).toBeDefined();
+    expect(s.trainingDays?.[sat]).toBeUndefined();
+    expect(hasBlock(s.planSnapshots?.[sat])).toBe(false);
+    expect(s.planSnapshots?.[tue]).toBeUndefined();
+    expect(s.trainingSkips ?? []).not.toContain(tue);
+    // Semaine de nouveau pleine (5/5) : samedi ne peut pas en recevoir une de plus.
+    expect(await store.getState().applyTraining(sat)).toBe('full');
+  });
+
+  it('une séance faite un jour passé se compte, et se retire', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T09:00:00'));
+    const store = await boot();
+    const mon = '2026-11-30';
+    expect(await store.getState().applyTraining(mon)).toBe('added');
+    expect(store.getState().settings!.trainingDays?.[mon]).toEqual({});
+    await store.getState().clearTraining(mon);
+    expect(store.getState().settings!.trainingDays?.[mon]).toBeUndefined();
+    // Semaine précédente : hors d'atteinte.
+    expect(await store.getState().applyTraining('2026-11-29')).toBe('noop');
+  });
+});
+
 describe('remplacement « juste ce jour-là » : le jour suit toujours le coach', () => {
   /** Premier féculent d'un repas, et un autre féculent de la base pour le remplacer. */
   async function pickSwap(plan: PlanTemplateMeal[] | undefined, s: PlanTemplateMeal['slot']) {

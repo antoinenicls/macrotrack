@@ -196,9 +196,15 @@ describe('programme d’entraînement : jours fixes, plafond, déplacements', ()
     expect(canAddSession(undefined, full, today)).toBe(true);
   });
 
-  it('déplacement : même semaine, pas dans le passé, jour libre', () => {
+  it('déplacement : même semaine, jour libre', () => {
     const days = { '2026-11-30': {}, '2026-12-02': {} };
     expect(moveTargets(days, '2026-11-30', '2026-11-30')).toEqual(['2026-12-01', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  });
+
+  it('déplacement : un jour passé de la semaine en cours est proposé (séance faite ce jour-là), pas la semaine d’avant', () => {
+    const days = { '2026-12-05': {} };
+    expect(moveTargets(days, '2026-12-05', '2026-12-05')).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-06']);
+    expect(moveTargets({ '2026-11-29': {} }, '2026-11-29', '2026-12-05')).toEqual([]);
   });
 
   it('boîtes prêtes : seule la collation change', () => {

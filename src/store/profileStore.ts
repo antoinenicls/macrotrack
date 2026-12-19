@@ -970,11 +970,18 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     const { settings } = get();
     if (!settings) return 'noop';
     const today = todayKey();
-    if (date < today) return 'noop';
+    // Jour passé : seulement ceux de la semaine en cours (ils comptent dans son plafond).
+    if (date < weekStartKey(today)) return 'noop';
     const trainingDays = trainingDaysOf(settings, today);
-    if (trainingDays[date] && settings.planSnapshots?.[date]) return 'noop';
+    if (trainingDays[date] && (date < today || settings.planSnapshots?.[date])) return 'noop';
     // Le programme est un plafond : semaine déjà pleine → il faut en déplacer une.
     if (!trainingDays[date] && !canAddSession(settings.trainingProgram, trainingDays, date)) return 'full';
+    const skips = (settings.trainingSkips ?? []).filter((d) => d !== date);
+    // Séance faite un jour déjà passé : simplement comptée, son menu n'a plus lieu d'être recalé.
+    if (date < today) {
+      await get().saveSettings(withTrainingDays(settings, { ...trainingDays, [date]: {} }, skips));
+      return 'added';
+    }
     const { useFoodsStore } = await import('./foodsStore');
     const byId = useFoodsStore.getState().byId;
     // Plan effectif de ce jour (recharge, remplacement ponctuel… inclus), mémorisé tel quel
@@ -986,7 +993,6 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     // Jour au meal prep fait : les boîtes restent (journée entière : seule la collation
     // devient le bloc pré-training).
     planSnapshots[date] = withBoxes(settings, date, current, trainingPlan(current, settings, byId), byId);
-    const skips = (settings.trainingSkips ?? []).filter((d) => d !== date);
     await get().saveSettings({ ...withTrainingDays(settings, { ...trainingDays, [date]: { previous } }, skips), planSnapshots });
     return 'added';
   },
@@ -998,7 +1004,9 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     const trainingDays = trainingDaysOf(settings, today);
     const planSnapshots = futureSnapshots(settings, today);
     const previous = trainingDays[date]?.previous;
-    if (isPrepped(settings, date)) {
+    if (date < today) {
+      // Jour passé : la séance n'est plus comptée, son menu (passé) ne se touche pas.
+    } else if (isPrepped(settings, date)) {
       // Boîtes prêtes : elles restent, la collation habituelle revient.
       const { useFoodsStore } = await import('./foodsStore');
       const byId = useFoodsStore.getState().byId;
@@ -1016,7 +1024,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     if (!settings || from === to) return;
     const today = todayKey();
     const trainingDays = trainingDaysOf(settings, today);
-    if (!trainingDays[from] || trainingDays[to] || to < today) return;
+    // Vers un jour passé de la semaine : la séance y a eu lieu (elle y est comptée, sans menu).
+    if (!trainingDays[from] || trainingDays[to] || to < weekStartKey(today)) return;
     const { useFoodsStore } = await import('./foodsStore');
     const byId = useFoodsStore.getState().byId;
     const planSnapshots = futureSnapshots(settings, today);
@@ -1033,9 +1042,11 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       else delete planSnapshots[from];
     }
     // Jour d'arrivée : séance complète (menu recalé), ou seulement le bloc dans la collation.
-    const toCurrent = getTemplateForDate(to, settings);
-    const toTraining = trainingPlan(toCurrent, settings, byId);
-    planSnapshots[to] = keepBoxes ? withSlotFrom(toCurrent, toTraining) : withBoxes(settings, to, toCurrent, toTraining, byId);
+    if (to >= today) {
+      const toCurrent = getTemplateForDate(to, settings);
+      const toTraining = trainingPlan(toCurrent, settings, byId);
+      planSnapshots[to] = keepBoxes ? withSlotFrom(toCurrent, toTraining) : withBoxes(settings, to, toCurrent, toTraining, byId);
+    }
 
     const { [from]: _f, ...rest } = trainingDays;
     void _f;

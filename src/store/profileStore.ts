@@ -258,9 +258,10 @@ interface ProfileState {
   setPrepSlots: (date: string, slots: MealSlot[]) => Promise<void>;
   /**
    * Mémorise le surplus non compensable d'un jour avec repas estimé (0 = l'efface), reporté
-   * sur les jours suivants. Purge les dates sorties de la fenêtre de report.
+   * sur les jours suivants. Purge les dates sorties de la fenêtre de report. `loggedKcal`
+   * (journée passée corrigée après coup) : le surplus est soldé aussitôt sur ce qui a été mangé.
    */
-  setEstimateSurplus: (date: string, kcal: number, refKcal: number) => Promise<void>;
+  setEstimateSurplus: (date: string, kcal: number, refKcal: number, loggedKcal?: number) => Promise<void>;
   /**
    * Journées finies avec un repas estimé : ramène leur surplus à ce qui a vraiment été mangé
    * (un dîner sauté ne se reporte pas). À l'ouverture de l'app et à son retour au premier plan.
@@ -1138,21 +1139,25 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     await get().saveSettings({ ...withTrainingDays(settings, acc.trainingDays), planSnapshots: acc.planSnapshots, prepDays: acc.prepDays });
   },
 
-  async setEstimateSurplus(date, kcal, refKcal) {
+  async setEstimateSurplus(date, kcal, refKcal, loggedKcal) {
     const { settings } = get();
     if (!settings) return;
-    const value = Math.max(0, Math.round(kcal));
-    const ref = Math.round(refKcal);
-    const day = settings.estimateDays?.[date];
-    if ((settings.estimateSurplus?.[date] ?? 0) === value && (value === 0 || (day?.projectedKcal === value && day.refKcal === ref))) return;
     // Un surplus ne sert qu'aux jours de report qui suivent : au-delà, on l'oublie.
     const oldest = dayKey(addDays(new Date(), -MAX_CARRY_DAYS));
+    if (date < oldest) return;
+    const value = Math.max(0, Math.round(kcal));
+    const ref = Math.round(refKcal);
+    // Journée finie (saisie en retard) : soldée tout de suite sur ce qui a vraiment été mangé.
+    const carried = date < todayKey() && loggedKcal != null ? finalSurplus(value, loggedKcal, ref) : value;
+    const day = settings.estimateDays?.[date];
+    if ((settings.estimateSurplus?.[date] ?? 0) === carried && (value === 0 || (day?.projectedKcal === value && day.refKcal === ref))) return;
     const estimateSurplus: Record<string, number> = {};
     for (const [d, v] of Object.entries(settings.estimateSurplus ?? {})) if (d >= oldest) estimateSurplus[d] = v;
     const estimateDays: NonNullable<FullSettings['estimateDays']> = {};
     for (const [d, v] of Object.entries(settings.estimateDays ?? {})) if (d >= oldest) estimateDays[d] = v;
     if (value > 0) {
-      estimateSurplus[date] = value;
+      if (carried > 0) estimateSurplus[date] = carried;
+      else delete estimateSurplus[date];
       estimateDays[date] = { projectedKcal: value, refKcal: ref };
     } else {
       delete estimateSurplus[date];

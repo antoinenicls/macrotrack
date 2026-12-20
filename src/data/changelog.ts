@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-20-repas-oublie',
+    title: 'Repas de la veille rentré en retard',
+    body: "Un repas extérieur ajouté après coup sur un jour passé allège bien les jours suivants, comme s'il avait été saisi le jour même."
+  },
+  {
     id: '2026-12-19-objectif-masse-grasse',
     title: 'Viser un % de masse grasse',
     body: "Dans Poids › Objectif, choisis « Masse grasse » : l'app calcule le poids visé en gardant ta masse maigre, et le recalcule à chaque pesée."

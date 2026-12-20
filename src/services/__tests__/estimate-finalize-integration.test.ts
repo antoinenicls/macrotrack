@@ -77,4 +77,32 @@ describe('report d’un repas estimé, journée finie', () => {
     await store.getState().finalizeEstimateSurplus();
     expect(store.getState().settings!.estimateSurplus?.[d]).toBe(250);
   });
+
+  it('repas estimé saisi en retard sur hier : reporté aussitôt, ramené au dépassement réel', async () => {
+    const store = await boot();
+    const d = yesterday();
+    const logged = await logEstimate(d);
+    await store.getState().setEstimateSurplus(d, 444, logged - 300, logged);
+    const s = store.getState().settings!;
+    expect(s.estimateSurplus?.[d]).toBe(300);
+    expect(s.estimateDays?.[d]).toEqual({ projectedKcal: 444, refKcal: logged - 300 });
+    // Le solde suivant ne change rien.
+    await store.getState().finalizeEstimateSurplus();
+    expect(store.getState().settings!.estimateSurplus?.[d]).toBe(300);
+  });
+
+  it('hier sans dépassement réel : rien n’est reporté', async () => {
+    const store = await boot();
+    const d = yesterday();
+    const logged = await logEstimate(d);
+    await store.getState().setEstimateSurplus(d, 444, logged + 50, logged);
+    expect(store.getState().settings!.estimateSurplus?.[d]).toBeUndefined();
+  });
+
+  it('jour sorti de la fenêtre de report : ignoré', async () => {
+    const store = await boot();
+    const d = dayKey(addDays(new Date(), -10));
+    await store.getState().setEstimateSurplus(d, 444, 1500, 2500);
+    expect(store.getState().settings!.estimateSurplus?.[d]).toBeUndefined();
+  });
 });

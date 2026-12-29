@@ -59,7 +59,7 @@ export const AISLE_ORDER: Aisle[] = [
 ];
 
 const BY_ID: Record<string, Aisle> = {
-  'banane': 'produce', 'kiwi': 'produce', 'pomme': 'produce', 'fruits-rouges-surgeles': 'produce',
+  'banane': 'produce', 'kiwi': 'produce', 'pomme': 'produce', 'orange': 'produce', 'fruits-rouges-surgeles': 'produce',
   'pomme-de-terre-cru': 'produce', 'haricots-verts': 'produce', 'asperges-vertes': 'produce',
   'carottes': 'produce', 'poivron-rouge': 'produce', 'tomates': 'produce',
   'courgette': 'produce',

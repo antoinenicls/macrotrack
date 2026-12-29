@@ -138,6 +138,10 @@ export const SEED_FOODS: SeedFood[] = [
   { id: 'pomme',             name: 'Pomme',                   kcalPer100g: 52,  proteinPer100g: 0.3,  carbsPer100g: 14, fatPer100g: 0.2, category: 'fruit',   isCustom: false, state: 'raw', portionStepG: 75,
     nutrients: ['fibres'],
     commonServings: [{ label: '1 pomme moyenne', grams: 150 }] },
+  // Orange épluchée (CIQUAL ≈ 47 kcal) : vitamine C, se mange par quartiers.
+  { id: 'orange',            name: 'Orange',                  kcalPer100g: 47,  proteinPer100g: 0.9,  carbsPer100g: 10, fatPer100g: 0.2, category: 'fruit',   isCustom: false, state: 'raw', portionStepG: 75,
+    nutrients: ['vitamineC', 'fibres'],
+    commonServings: [{ label: '1 orange', grams: 150 }] },
   { id: 'datte',             name: 'Datte',                   kcalPer100g: 282, proteinPer100g: 2.7,  carbsPer100g: 75, fatPer100g: 0.3, category: 'fruit',   isCustom: false, state: 'raw', portionStepG: 7,
     nutrients: ['fibres'],
     commonServings: [{ label: '1 datte', grams: 7 }, { label: '3 dattes', grams: 21 }] },
@@ -203,7 +207,8 @@ export const SEED_FOODS: SeedFood[] = [
 // v16 : « Steak haché 5% » renommé « Viande hachée 5% » (même id, mêmes macros).
 // v17 : whey ESN Designer + rice pudding ESN (alternatives whey / galettes pré-training),
 // pâtes blanches (Rummo).
-export const SEED_VERSION = 17;
+// v18 : orange.
+export const SEED_VERSION = 18;
 
 /**
  * Aliments retirés du seed entre versions. Supprimés au prochain démarrage

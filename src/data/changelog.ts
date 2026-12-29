@@ -9,6 +9,11 @@ import type { ChangelogEntry } from '@/lib/whatsNew';
  */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-29-orange',
+    title: "L'orange dans la base",
+    body: 'Ajoute-la à tes repas ou remplace un fruit par une orange.'
+  },
+  {
     id: '2026-12-20-repas-oublie',
     title: 'Repas de la veille rentré en retard',
     body: "Un repas extérieur ajouté après coup sur un jour passé allège bien les jours suivants, comme s'il avait été saisi le jour même."
